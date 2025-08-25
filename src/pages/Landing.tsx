@@ -87,7 +87,7 @@ const testimonials = [
     company: 'TechCorp',
     avatar: 'https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=100',
     rating: 5,
-    text: 'EngagePro has transformed our social media strategy. We\'ve seen a 300% increase in engagement since switching.',
+    text: 'Meedyo has transformed our social media strategy. We\'ve seen a 300% increase in engagement since switching.',
   },
   {
     name: 'Michael Chen',
@@ -185,7 +185,7 @@ export function Landing() {
             <Group gap="sm">
               <IconSparkles size={32} />
               <Text size="xl" fw={700}>
-                EngagePro
+              Meedyo
               </Text>
             </Group>
             <Group>
@@ -447,7 +447,7 @@ export function Landing() {
             Loved by creators worldwide
           </Title>
           <Text size="lg" c="dimmed" ta="center" maw={600}>
-            See what our customers have to say about their experience with EngagePro.
+            See what our customers have to say about their experience with Meedyo.
           </Text>
         </Stack>
 
@@ -490,7 +490,7 @@ export function Landing() {
               Ready to transform your social media?
             </Title>
             <Text size="lg" ta="center" maw={600} opacity={0.9}>
-              Join thousands of creators who are already using EngagePro to grow their audience and save time.
+              Join thousands of creators who are already using Meedyo to grow their audience and save time.
             </Text>
             <Group>
               <Button
@@ -518,14 +518,14 @@ export function Landing() {
               <Group gap="sm" mb="md">
                 <IconSparkles size={24} />
                 <Text size="lg" fw={700}>
-                  EngagePro
+                Meedyo
                 </Text>
               </Group>
               <Text c="dimmed" mb="md">
                 The ultimate social media management platform for creators and businesses.
               </Text>
               <Text size="sm" c="dimmed">
-                © 2024 EngagePro. All rights reserved.
+                © 2025 Meedyo. All rights reserved.
               </Text>
             </Grid.Col>
             <Grid.Col span={{ base: 12, md: 2 }}>

@@ -16,10 +16,11 @@ import {
 import { useForm } from '@mantine/form';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { IconAlertCircle, IconBrandGoogle, IconBrandGithub, IconMail, IconLock } from '@tabler/icons-react';
+import { IconAlertCircle, IconBrandGoogle, IconMail, IconLock } from '@tabler/icons-react';
 
 export function Login() {
   const { login, loading } = useAuth();
+  const { googleLogin } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
   
@@ -47,7 +48,7 @@ export function Login() {
   };
 
   const handleSocialLogin = (provider: string) => {
-    // Simulate social login
+    googleLogin();
     console.log(`Logging in with ${provider}`);
     setError('Social login is not implemented yet. Please use email and password.');
   };
@@ -59,7 +60,7 @@ export function Login() {
           Welcome back
         </Title>
         <Text c="dimmed" size="sm">
-          Sign in to your EngagePro account to continue
+          Sign in to your Meedyo account to continue
         </Text>
       </div>
 
@@ -120,15 +121,6 @@ export function Login() {
           onClick={() => handleSocialLogin('Google')}
         >
           Continue with Google
-        </Button>
-        <Button
-          variant="light"
-          leftSection={<IconBrandGithub size={16} />}
-          fullWidth
-          size="md"
-          onClick={() => handleSocialLogin('GitHub')}
-        >
-          Continue with GitHub
         </Button>
       </Stack>
 
