@@ -141,7 +141,7 @@ export function DashboardLayout() {
               hiddenFrom="sm"
             />
             <Text size="xl" fw={700} c="blue">
-              EngagePro
+            Meedyo
             </Text>
           </Group>
 

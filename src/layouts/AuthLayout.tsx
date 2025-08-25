@@ -20,7 +20,7 @@ export function AuthLayout() {
           <Group gap="sm">
             <IconSparkles size={32} color="white" />
             <Text size="xl" fw={700} c="white">
-              EngagePro
+            Meedyo
             </Text>
           </Group>
         </Center>
@@ -38,7 +38,7 @@ export function AuthLayout() {
         </Paper>
 
         <Text ta="center" mt="lg" size="sm" c="white" style={{ opacity: 0.8 }}>
-          © 2024 EngagePro. All rights reserved.
+          © 2025 Meedyo. All rights reserved.
         </Text>
       </Container>
     </Box>

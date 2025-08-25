@@ -10,7 +10,7 @@ interface User {
 }
 
 const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL, 
+  baseURL: import.meta.env.VITE_API_URL,  
 });
 
 interface AuthContextType {
@@ -94,6 +94,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     navigate("/login");
   };
 
+  const googleLogin = () => {
+    window.location.href = `${import.meta.env.VITE_API_URL}v1/google`;
+  };
+
+  const setUserFromToken = (userData: User) => {
+    setUser(userData);
+  };
+  
+  
   return (
     <AuthContext.Provider
       value={{
@@ -103,6 +112,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         signup,
         logout,
+        googleLogin,
+        setUserFromToken, 
       }}
     >
       {children}

@@ -364,7 +364,7 @@ export function Pricing() {
               Ready to get started?
             </Title>
             <Text size="lg" ta="center" maw={600} opacity={0.9}>
-              Join thousands of creators and businesses who trust EngagePro to manage their social media presence.
+              Join thousands of creators and businesses who trust Meedyo to manage their social media presence.
             </Text>
             <Group>
               <Button

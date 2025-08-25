@@ -20,12 +20,15 @@ import { Signup } from './pages/auth/Signup';
 import { ForgotPassword } from './pages/auth/ForgotPassword';
 import { ResetPassword } from './pages/auth/ResetPassword';
 import { VerifyEmail } from './pages/auth/VerifyEmail';
+import GoogleCallback from './pages/GoogleCallback';
 
 function App() {
   const { isAuthenticated, loading } = useAuth();
+  
   if (loading) {
     return <div>Loading...</div>;
   }
+
   return (
     <NotificationProvider>
       <Routes>
@@ -43,6 +46,7 @@ function App() {
           <Route path="reset-password" element={<ResetPassword />} />
           <Route path="verify-email" element={<VerifyEmail />} />
         </Route>
+        <Route path="callback" element={<GoogleCallback />} />
 
         {/* Protected Dashboard Routes */}
         {isAuthenticated ? (
@@ -59,7 +63,6 @@ function App() {
             <Route path="settings" element={<Settings />} />
           </Route>
         ) : (
-          // Redirect unauthenticated users trying to access dashboard to login
           <Route path="/dashboard/*" element={<Navigate to="/auth/login" replace />} />
         )}
 

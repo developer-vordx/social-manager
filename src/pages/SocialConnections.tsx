@@ -380,7 +380,7 @@ export function SocialConnections() {
                   <Stack gap="md" py="md">
                     <Alert icon={<IconAlertCircle size={16} />} color="blue" variant="light">
                       <Text size="sm">
-                        You'll be redirected to {selectedPlatform.name} to authorize EngagePro to access your account.
+                        You'll be redirected to {selectedPlatform.name} to authorize Meedyo to access your account.
                       </Text>
                     </Alert>
                     <List spacing="xs" size="sm">
@@ -426,7 +426,7 @@ export function SocialConnections() {
                         Successfully Connected!
                       </Text>
                       <Text size="sm" c="dimmed">
-                        Your {selectedPlatform.name} account is now connected to EngagePro.
+                        Your {selectedPlatform.name} account is now connected to Meedyo.
                       </Text>
                     </div>
                   </Stack>

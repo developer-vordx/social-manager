@@ -19,7 +19,7 @@ import {
 import { useForm } from '@mantine/form';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { IconAlertCircle, IconBrandGoogle, IconBrandGithub, IconCheck, IconMail, IconLock, IconUser } from '@tabler/icons-react';
+import { IconAlertCircle, IconBrandGoogle, IconCheck, IconMail, IconLock, IconUser } from '@tabler/icons-react';
 
 const getPasswordStrength = (password: string) => {
   let strength = 0;
@@ -101,7 +101,7 @@ export function Signup() {
           Create your account
         </Title>
         <Text c="dimmed" size="sm">
-          Join thousands of creators using EngagePro
+          Join thousands of creators using Meedyo
         </Text>
       </div>
 
@@ -239,15 +239,6 @@ export function Signup() {
           onClick={() => handleSocialSignup('Google')}
         >
           Continue with Google
-        </Button>
-        <Button
-          variant="light"
-          leftSection={<IconBrandGithub size={16} />}
-          fullWidth
-          size="md"
-          onClick={() => handleSocialSignup('GitHub')}
-        >
-          Continue with GitHub
         </Button>
       </Stack>
 
