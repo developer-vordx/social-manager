@@ -6,8 +6,8 @@ import { Notifications } from '@mantine/notifications';
 import { ModalsProvider } from '@mantine/modals';
 import App from './App';
 import { theme } from './theme';
-import { AuthProvider } from './context/AuthProvider'; // ✅ Add this import
-
+import { AuthProvider } from './context/AuthProvider';
+import { SocialProvider } from "./context/SocialProvider";
 import 'react-phone-input-2/lib/style.css';
 import '@mantine/core/styles.css';
 import '@mantine/dates/styles.css';
@@ -23,7 +23,9 @@ createRoot(document.getElementById('root')!).render(
         <ModalsProvider>
           <Notifications />
             <AuthProvider>
-              <App />
+              <SocialProvider>
+                <App />
+              </SocialProvider>
             </AuthProvider>
         </ModalsProvider>
       </MantineProvider>

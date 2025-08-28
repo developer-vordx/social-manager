@@ -21,6 +21,7 @@ import { ForgotPassword } from './pages/auth/ForgotPassword';
 import { ResetPassword } from './pages/auth/ResetPassword';
 import { VerifyEmail } from './pages/auth/VerifyEmail';
 import GoogleCallback from './pages/GoogleCallback';
+import TikTokCallback from './pages/TikTokCallback';
 
 function App() {
   const { isAuthenticated, loading } = useAuth();
@@ -47,6 +48,7 @@ function App() {
           <Route path="verify-email" element={<VerifyEmail />} />
         </Route>
         <Route path="callback" element={<GoogleCallback />} />
+        <Route path="/social/tiktok/callback" element={<TikTokCallback />} />
 
         {/* Protected Dashboard Routes */}
         {isAuthenticated ? (

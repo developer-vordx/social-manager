@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSocialConnection } from '../context/SocialProvider';
 import {
   Container,
   Title,
@@ -136,6 +137,7 @@ const socialPlatforms: SocialPlatform[] = [
 ];
 
 export function SocialConnections() {
+  const { connectSocial } = useSocialConnection();
   const [selectedPlatform, setSelectedPlatform] = useState<SocialPlatform | null>(null);
   const [connectionStep, setConnectionStep] = useState(0);
   const [opened, { open, close }] = useDisclosure(false);
@@ -143,10 +145,12 @@ export function SocialConnections() {
   const connectedPlatforms = socialPlatforms.filter(p => p.connected);
   const connectionProgress = (connectedPlatforms.length / socialPlatforms.length) * 100;
 
-  const handleConnect = (platform: SocialPlatform) => {
+  const handleConnect = async (platform: SocialPlatform) => {
+    console.log(platform, 123)
     setSelectedPlatform(platform);
     setConnectionStep(0);
     open();
+    connectSocial(platform.id);
   };
 
   const handleDisconnect = (platformId: string) => {

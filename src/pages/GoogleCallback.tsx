@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
-export default function CallbackPage() {
+export default function GoogleCallbackPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
