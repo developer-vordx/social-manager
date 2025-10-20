@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     allowedHosts: [
       "192.168.100.225", 
-      "machine-entertaining-cnet-bookstore.trycloudflare.com"
+      "rfc-floppy-attempted-austin.trycloudflare.com"
     ],
     host: true, // allow access from external devices/tunnels
     port: 3000,

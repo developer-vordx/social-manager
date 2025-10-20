@@ -216,7 +216,7 @@ export function Posts() {
           </div>
           <Button
             leftSection={<IconPlus size={16} />}
-            onClick={() => navigate('/create')}
+            onClick={() => navigate('/dashboard/create')}
           >
             Create Post
           </Button>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import axios from "axios";
 import {
   Grid,
   Card,
@@ -86,12 +87,6 @@ const platforms = [
   { value: 'facebook', label: 'Facebook', icon: IconBrandFacebook, color: 'blue' },
 ];
 
-const suggestedHashtags = [
-  '#SocialMedia', '#Marketing', '#ContentCreator', '#DigitalMarketing',
-  '#Engagement', '#Growth', '#Strategy', '#Branding', '#Social', '#Online',
-  '#Business', '#Entrepreneur', '#Success', '#Innovation', '#Creative',
-];
-
 const aiGeneratedCaptions = [
   "Ready to take your social media game to the next level? 🚀 Our latest tips will help you create content that truly engages your audience! #SocialMediaTips #ContentCreation",
   "Transform your social presence with these proven strategies! ✨ From content planning to audience engagement, we've got you covered. #MarketingTips #Growth",
@@ -143,8 +138,10 @@ const scheduledPosts = [
 
 export function ContentCreator() {
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(['instagram']);
-  const [caption, setCaption] = useState('');
+  const [hashtags, setHashtags] = useState<string[]>([]);
+  const [suggestedHashtags, setSuggestedHashtags] = useState<string[]>([]);
   const [selectedHashtags, setSelectedHashtags] = useState<string[]>([]);
+  const [caption, setCaption] = useState('');
   const [uploadedImage, setUploadedImage] = useState<File | null>(null);
   const [activeTab, setActiveTab] = useState<string>('compose');
   const [scheduledTime, setScheduledTime] = useState<Date | null>(null);
@@ -157,14 +154,49 @@ export function ContentCreator() {
   const [designModalOpened, { open: openDesignModal, close: closeDesignModal }] = useDisclosure(false);
   const [scheduleModalOpened, { open: openScheduleModal, close: closeScheduleModal }] = useDisclosure(false);
   const [csvModalOpened, { open: openCsvModal, close: closeCsvModal }] = useDisclosure(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [captionText, setCaptionText] = useState<string | null>(null);
+
+  const API = axios.create({
+    baseURL: import.meta.env.VITE_API_URL_PY,  
+  });
+
+  const handleUpload = async () => {
+    if (!file) return;
+
+    setLoading(true);
+    setCaptionText(null);
+
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+
+      const res = await axios.post("http://127.0.0.1:8002/caption", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      setCaptionText(res.data.caption); // API gives { caption: "..." }
+    } catch (err) {
+      console.error(err);
+      setCaptionText("Error generating caption");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleGenerateCaption = async () => {
-    setAiLoading(true);
-    // Simulate AI generation delay
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    const randomCaption = aiGeneratedCaptions[Math.floor(Math.random() * aiGeneratedCaptions.length)];
-    setCaption(randomCaption);
-    setAiLoading(false);
+    try {
+      setAiLoading(true);
+      const response = await API.post("generate-post", {
+        text: caption, 
+      });
+      setCaption(response.data.post || "");
+      setSuggestedHashtags(response.data.hashtags || []);
+    } catch (error) {
+      console.error("Error generating caption:", error);
+    } finally {
+      setAiLoading(false);
+    }
   };
 
   const handleHashtagClick = (hashtag: string) => {
@@ -282,7 +314,7 @@ export function ContentCreator() {
                         ))}
                       </Group>
                     </div>
-
+                    
                     <div>
                       <Group justify="space-between" mb="sm">
                         <Text fw={500}>Caption</Text>
@@ -300,26 +332,43 @@ export function ContentCreator() {
                             variant="light"
                             size="xs"
                             leftSection={<IconRefresh size={14} />}
-                            onClick={() => setCaption('')}
+                            onClick={() => {
+                              setCaption("");
+                              setSuggestedHashtags([]);
+                            }}
                           >
                             Clear
                           </Button>
                         </Group>
                       </Group>
+
                       <Textarea
                         placeholder="Write your caption here..."
                         minRows={6}
                         value={caption}
-                        onChange={(e) => setCaption(e.target.value)}
+                        onChange={(e) => setCaption(e.currentTarget.value)}
                       />
+
                       <Group justify="space-between" mt="xs">
                         <Text size="xs" c="dimmed">
                           {caption.length}/2200 characters
                         </Text>
                         <Progress value={(caption.length / 2200) * 100} size="xs" w={100} />
                       </Group>
-                    </div>
 
+                      {hashtags.length > 0 && (
+                        <div className="mt-3">
+                          <Text fw={500} mb="xs">Hashtags</Text>
+                          <Group gap="xs">
+                            {hashtags.map((tag, i) => (
+                              <Text key={i} size="sm" c="blue">
+                                {tag}
+                              </Text>
+                            ))}
+                          </Group>
+                        </div>
+                      )}
+                    </div>
                     <div>
                       <Group justify="space-between" mb="sm">
                         <Text fw={500}>Hashtags</Text>
@@ -751,6 +800,27 @@ export function ContentCreator() {
                       Let AI help you create engaging content, optimize posting times, and improve your social media strategy.
                     </Text>
                   </div>
+                  <div>
+      <FileInput
+        label="Upload an image"
+        placeholder="Pick file"
+        accept="image/*"
+        value={file}
+        onChange={setFile}
+      />
+
+      <Group mt="md">
+        <Button onClick={handleUpload} disabled={!file || loading}>
+          {loading ? <Loader size="sm" /> : "Generate Caption"}
+        </Button>
+      </Group>
+
+      {caption && (
+        <Text mt="md" size="lg" fw={500}>
+          Caption: {caption}
+        </Text>
+      )}
+    </div>
                   <ThemeIcon size="xl" variant="light" color="violet">
                     <IconRobot size={30} />
                   </ThemeIcon>

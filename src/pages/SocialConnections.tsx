@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSocialConnection } from '../context/SocialProvider';
 import {
   Container,
@@ -12,17 +12,13 @@ import {
   ThemeIcon,
   Progress,
   SimpleGrid,
-  Box,
   List,
   Alert,
   Modal,
   Stepper,
   Center,
-  Avatar,
-  Divider,
 } from '@mantine/core';
 import {
-  IconBrandInstagram,
   IconBrandFacebook,
   IconBrandTwitter,
   IconBrandLinkedin,
@@ -30,11 +26,18 @@ import {
   IconBrandTiktok,
   IconBrandPinterest,
   IconBrandSnapchat,
+  IconBrandThreads,
+  IconBrandTelegram,
+  IconBrandTwitch,
+  IconBrandVimeo,
+  IconBrandTumblr,
+  IconBrandReddit,
+  IconBrandMastodon,
+  IconBrandBluesky,
+  IconBrandGithub,
   IconCheck,
   IconPlus,
   IconShield,
-  IconUsers,
-  IconTrendingUp,
   IconRefresh,
   IconExternalLink,
   IconAlertCircle,
@@ -45,7 +48,7 @@ import { useDisclosure } from '@mantine/hooks';
 interface SocialPlatform {
   id: string;
   name: string;
-  icon: React.ComponentType<any>;
+  icon: React.ComponentType<{ size?: number; color?: string }>;
   color: string;
   connected: boolean;
   username?: string;
@@ -55,39 +58,24 @@ interface SocialPlatform {
   description: string;
 }
 
-const socialPlatforms: SocialPlatform[] = [
+const basePlatforms: SocialPlatform[] = [
   {
-    id: 'instagram',
-    name: 'Instagram',
-    icon: IconBrandInstagram,
-    color: 'pink',
-    connected: true,
-    username: '@yourcompany',
-    followers: 12500,
-    lastSync: new Date('2024-12-10T10:30:00'),
-    features: ['Posts & Stories', 'Reels', 'IGTV', 'Analytics', 'Auto-posting'],
-    description: 'Share photos, videos, and stories with your audience',
-  },
-  {
-    id: 'facebook',
-    name: 'Facebook',
-    icon: IconBrandFacebook,
-    color: 'blue',
-    connected: true,
-    username: 'Your Company Page',
-    followers: 8900,
-    lastSync: new Date('2024-12-10T09:15:00'),
-    features: ['Posts', 'Events', 'Page Analytics', 'Messenger', 'Auto-posting'],
-    description: 'Connect with your community and share updates',
-  },
-  {
-    id: 'twitter',
-    name: 'Twitter',
-    icon: IconBrandTwitter,
+    id: 'bluesky',
+    name: 'Bluesky',
+    icon: IconBrandBluesky,
     color: 'blue',
     connected: false,
-    features: ['Tweets', 'Threads', 'Analytics', 'Scheduling', 'Auto-posting'],
-    description: 'Share quick updates and engage in conversations',
+    features: ['Posts', 'Feeds', 'Analytics', 'Auto-posting', 'Decentralized social'],
+    description: 'Decentralized social network for open social experiences',
+  },
+  {
+    id: 'dailymotion',
+    name: 'Dailymotion',
+    icon: IconBrandYoutube,
+    color: 'orange',
+    connected: false,
+    features: ['Video Upload', 'Playlists', 'Analytics', 'Monetization', 'Channel management'],
+    description: 'Global video platform for sharing and discovering content',
   },
   {
     id: 'linkedin',
@@ -95,26 +83,44 @@ const socialPlatforms: SocialPlatform[] = [
     icon: IconBrandLinkedin,
     color: 'blue',
     connected: false,
-    features: ['Posts', 'Articles', 'Company Updates', 'Analytics', 'Auto-posting'],
+    features: ['Posts', 'Articles', 'Company Updates', 'Analytics', 'Auto-posting', 'Networking', 'Job postings', 'Learning content', 'Sales Navigator'],
     description: 'Build professional relationships and share industry insights',
   },
   {
-    id: 'youtube',
-    name: 'YouTube',
+    id: 'mastodon',
+    name: 'Mastodon',
+    icon: IconBrandMastodon,
+    color: 'purple',
+    connected: false,
+    features: ['Toots', 'Federated Network', 'Analytics', 'Auto-posting', 'Decentralized'],
+    description: 'Decentralized social network with user-controlled instances',
+  },
+  {
+    id: 'meta',
+    name: 'Meta',
+    icon: IconBrandFacebook,
+    color: 'blue',
+    connected: false,
+    features: ['Posts', 'Events', 'Page Analytics', 'Messenger', 'Auto-posting', 'Live streaming', 'Groups', 'Marketplace', 'Advertising insights'],
+    description: 'Connect with your community and share updates',
+  },
+  {
+    id: 'minds',
+    name: 'Minds',
+    icon: IconBrandGithub,
+    color: 'green',
+    connected: false,
+    features: ['Posts', 'Groups', 'Analytics', 'Auto-posting', 'Cryptocurrency rewards', 'Content monetization'],
+    description: 'Open source social network with cryptocurrency rewards',
+  },
+  {
+    id: 'odysee',
+    name: 'Odysee',
     icon: IconBrandYoutube,
     color: 'red',
     connected: false,
-    features: ['Video Upload', 'Thumbnails', 'Analytics', 'Community Posts'],
-    description: 'Share video content and build a subscriber base',
-  },
-  {
-    id: 'tiktok',
-    name: 'TikTok',
-    icon: IconBrandTiktok,
-    color: 'dark',
-    connected: false,
-    features: ['Video Posts', 'Analytics', 'Trending Hashtags', 'Auto-posting'],
-    description: 'Create short-form video content for younger audiences',
+    features: ['Video Upload', 'Playlists', 'Analytics', 'Cryptocurrency rewards', 'Decentralized'],
+    description: 'Decentralized video platform with cryptocurrency rewards',
   },
   {
     id: 'pinterest',
@@ -122,8 +128,17 @@ const socialPlatforms: SocialPlatform[] = [
     icon: IconBrandPinterest,
     color: 'red',
     connected: false,
-    features: ['Pins', 'Boards', 'Analytics', 'Rich Pins', 'Auto-posting'],
+    features: ['Pins', 'Boards', 'Analytics', 'Rich Pins', 'Auto-posting', 'Shopping', 'Idea Pins', 'Trending topics', 'Audience insights'],
     description: 'Share visual content and drive traffic to your website',
+  },
+  {
+    id: 'reddit',
+    name: 'Reddit',
+    icon: IconBrandReddit,
+    color: 'orange',
+    connected: false,
+    features: ['Posts', 'Comments', 'Subreddits', 'Analytics', 'Auto-posting', 'Community engagement', 'Awards', 'Moderation tools'],
+    description: 'The front page of the internet - community discussions and content',
   },
   {
     id: 'snapchat',
@@ -131,36 +146,195 @@ const socialPlatforms: SocialPlatform[] = [
     icon: IconBrandSnapchat,
     color: 'yellow',
     connected: false,
-    features: ['Snaps', 'Stories', 'Spotlight', 'Analytics'],
+    features: ['Snaps', 'Stories', 'Spotlight', 'Analytics', 'AR Lenses', 'Filters', 'Map integration', 'Snap ads', 'Creator tools'],
     description: 'Share ephemeral content with a younger demographic',
+  },
+  {
+    id: 'telegram',
+    name: 'Telegram',
+    icon: IconBrandTelegram,
+    color: 'blue',
+    connected: false,
+    features: ['Channel Posts', 'Bot Integration', 'Analytics', 'Broadcast Messages', 'File Sharing'],
+    description: 'Secure messaging platform with powerful channel and bot capabilities',
+  },
+  {
+    id: 'threads',
+    name: 'Threads',
+    icon: IconBrandThreads,
+    color: 'dark',
+    connected: false,
+    features: ['Posts', 'Replies', 'Analytics', 'Auto-posting', 'Cross-platform sharing'],
+    description: 'Meta\'s text-based social platform for real-time conversations',
+  },
+  {
+    id: 'tiktok',
+    name: 'TikTok',
+    icon: IconBrandTiktok,
+    color: 'dark',
+    connected: false, // will be overridden by localStorage
+    features: ['Video Posts', 'Analytics', 'Trending Hashtags', 'Auto-posting', 'Live streaming', 'Effects', 'Music library', 'Creator fund', 'Brand partnerships'],
+    description: 'Create short-form video content for younger audiences',
+  },
+  {
+    id: 'truthsocial',
+    name: 'Truth Social',
+    icon: IconBrandTwitter,
+    color: 'blue',
+    connected: false,
+    features: ['Truths', 'Analytics', 'Auto-posting', 'Free speech platform'],
+    description: 'Free speech social media platform for open dialogue',
+  },
+  {
+    id: 'tumblr',
+    name: 'Tumblr',
+    icon: IconBrandTumblr,
+    color: 'blue',
+    connected: false,
+    features: ['Posts', 'Reblogs', 'Analytics', 'Auto-posting', 'Creative content', 'Community building'],
+    description: 'Creative microblogging platform for art, culture, and self-expression',
+  },
+  {
+    id: 'twitch',
+    name: 'Twitch',
+    icon: IconBrandTwitch,
+    color: 'purple',
+    connected: false,
+    features: ['Live Streaming', 'Clips', 'Analytics', 'Auto-posting', 'Chat integration', 'Monetization', 'Subscriptions'],
+    description: 'Live streaming platform for gaming and creative content',
+  },
+  {
+    id: 'vimeo',
+    name: 'Vimeo',
+    icon: IconBrandVimeo,
+    color: 'blue',
+    connected: false,
+    features: ['Video Upload', 'Analytics', 'Auto-posting', 'Professional tools', 'Monetization', 'Collaboration'],
+    description: 'Professional video platform for creators and businesses',
+  },
+  {
+    id: 'x',
+    name: 'X (Twitter)',
+    icon: IconBrandTwitter,
+    color: 'dark',
+    connected: false,
+    features: ['Tweets', 'Spaces', 'Analytics', 'Scheduling', 'Auto-posting', 'Thread Management'],
+    description: 'Real-time microblogging and social networking platform',
+  },
+  {
+    id: 'youtube',
+    name: 'YouTube',
+    icon: IconBrandYoutube,
+    color: 'red',
+    connected: false,
+    features: ['Video Upload', 'Thumbnails', 'Analytics', 'Community Posts', 'Live streaming', 'Shorts', 'Playlists', 'Monetization', 'Channel management'],
+    description: 'Share video content and build a subscriber base',
   },
 ];
 
 export function SocialConnections() {
-  const { connectSocial } = useSocialConnection();
+  const { connectSocial, disconnectSocial, syncSocial } = useSocialConnection();
   const [selectedPlatform, setSelectedPlatform] = useState<SocialPlatform | null>(null);
   const [connectionStep, setConnectionStep] = useState(0);
   const [opened, { open, close }] = useDisclosure(false);
+  const [platforms, setPlatforms] = useState<SocialPlatform[]>(basePlatforms);
 
-  const connectedPlatforms = socialPlatforms.filter(p => p.connected);
-  const connectionProgress = (connectedPlatforms.length / socialPlatforms.length) * 100;
+  // Load all platform data from localStorage dynamically
+  useEffect(() => {
+    const loadPlatformData = () => {
+      setPlatforms((prev) =>
+        prev.map((platform) => {
+          const storedData = localStorage.getItem(`${platform.id}Data`);
+          if (storedData) {
+            try {
+              const data = JSON.parse(storedData);
+              return {
+                ...platform,
+                connected: true,
+                username: data.username || data.display_name || data.name || `@${platform.id}_user`,
+                followers: data.follower_count || data.followers || data.subscriber_count || 0,
+                lastSync: data.last_synced_at ? new Date(data.last_synced_at) : new Date(),
+              };
+            } catch (e) {
+              console.error(`Invalid ${platform.id} data in localStorage`, e);
+              return platform;
+            }
+          }
+          return platform;
+        })
+      );
+    };
+
+    loadPlatformData();
+
+    // Listen for storage changes (when user connects new platforms)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key && e.key.endsWith('Data') && e.newValue) {
+        loadPlatformData();
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
+  }, []);
+
+  const connectedPlatforms = platforms.filter((p) => p.connected);
+  const connectionProgress = (connectedPlatforms.length / platforms.length) * 100;
 
   const handleConnect = async (platform: SocialPlatform) => {
-    console.log(platform, 123)
     setSelectedPlatform(platform);
     setConnectionStep(0);
     open();
     connectSocial(platform.id);
   };
 
-  const handleDisconnect = (platformId: string) => {
-    // Simulate disconnection
-    console.log(`Disconnecting ${platformId}`);
+  const handleDisconnect = async (platformId: string) => {
+    try {
+      await disconnectSocial(platformId);
+      // Update platform state
+      setPlatforms((prev) =>
+        prev.map((p) => 
+          p.id === platformId 
+            ? { ...p, connected: false, username: undefined, followers: undefined, lastSync: undefined } 
+            : p
+        )
+      );
+    } catch (error) {
+      console.error(`Failed to disconnect ${platformId}:`, error);
+      // Still update UI even if API call fails
+      localStorage.removeItem(`${platformId}Data`);
+      setPlatforms((prev) =>
+        prev.map((p) => 
+          p.id === platformId 
+            ? { ...p, connected: false, username: undefined, followers: undefined, lastSync: undefined } 
+            : p
+        )
+      );
+    }
   };
 
-  const handleSync = (platformId: string) => {
-    // Simulate sync
-    console.log(`Syncing ${platformId}`);
+  const handleSync = async (platformId: string) => {
+    try {
+      const updatedData = await syncSocial(platformId);
+      if (updatedData) {
+        // Reload platform data after sync
+        setPlatforms((prev) =>
+          prev.map((platform) => {
+            if (platform.id === platformId) {
+              return {
+                ...platform,
+                username: updatedData.username || updatedData.display_name || updatedData.name || platform.username,
+                followers: updatedData.follower_count || updatedData.followers || updatedData.subscriber_count || platform.followers,
+                lastSync: new Date(),
+              };
+            }
+            return platform;
+          })
+        );
+      }
+    } catch (error) {
+      console.error(`Failed to sync ${platformId}:`, error);
+    }
   };
 
   const simulateConnection = () => {
@@ -168,15 +342,20 @@ export function SocialConnections() {
     setTimeout(() => setConnectionStep(2), 2000);
     setTimeout(() => {
       setConnectionStep(3);
-      // Update platform connection status
       if (selectedPlatform) {
-        const platformIndex = socialPlatforms.findIndex(p => p.id === selectedPlatform.id);
-        if (platformIndex !== -1) {
-          socialPlatforms[platformIndex].connected = true;
-          socialPlatforms[platformIndex].username = `@yourcompany_${selectedPlatform.id}`;
-          socialPlatforms[platformIndex].followers = Math.floor(Math.random() * 10000) + 1000;
-          socialPlatforms[platformIndex].lastSync = new Date();
-        }
+        setPlatforms((prev) =>
+          prev.map((p) =>
+            p.id === selectedPlatform.id
+              ? {
+                  ...p,
+                  connected: true,
+                  username: `@yourcompany_${selectedPlatform.id}`,
+                  followers: Math.floor(Math.random() * 10000) + 1000,
+                  lastSync: new Date(),
+                }
+              : p
+          )
+        );
       }
     }, 4000);
   };
@@ -201,7 +380,7 @@ export function SocialConnections() {
                 Connection Progress
               </Text>
               <Text size="sm" c="dimmed">
-                {connectedPlatforms.length} of {socialPlatforms.length} platforms connected
+                {connectedPlatforms.length} of {platforms.length} platforms connected
               </Text>
             </div>
             <Badge size="lg" variant="light" color="blue">
@@ -253,9 +432,7 @@ export function SocialConnections() {
                         <Text size="sm" c="dimmed">
                           Followers
                         </Text>
-                        <Text fw={500}>
-                          {platform.followers?.toLocaleString()}
-                        </Text>
+                        <Text fw={500}>{platform.followers?.toLocaleString()}</Text>
                       </div>
                       <div>
                         <Text size="sm" c="dimmed">
@@ -298,8 +475,8 @@ export function SocialConnections() {
             Available Platforms
           </Title>
           <SimpleGrid cols={{ base: 1, md: 2, lg: 3 }} spacing="md">
-            {socialPlatforms
-              .filter(platform => !platform.connected)
+            {platforms
+              .filter((platform) => !platform.connected)
               .map((platform) => (
                 <Card key={platform.id} shadow="sm" padding="lg" radius="md" withBorder>
                   <Stack gap="md">
@@ -332,8 +509,7 @@ export function SocialConnections() {
                           </List.Item>
                         ))}
                         {platform.features.length > 3 && (
-                          <List.Item icon={<Text size="xs" c="dimmed">+{platform.features.length - 3} more</Text>}>
-                          </List.Item>
+                          <List.Item icon={<Text size="xs" c="dimmed">+{platform.features.length - 3} more</Text>} />
                         )}
                       </List>
                     </div>
@@ -352,13 +528,7 @@ export function SocialConnections() {
         </div>
 
         {/* Connection Modal */}
-        <Modal
-          opened={opened}
-          onClose={close}
-          title={`Connect ${selectedPlatform?.name}`}
-          size="md"
-          centered
-        >
+        <Modal opened={opened} onClose={close} title={`Connect ${selectedPlatform?.name}`} size="md" centered>
           {selectedPlatform && (
             <Stack gap="lg">
               <Group gap="sm">
@@ -375,12 +545,8 @@ export function SocialConnections() {
                 </div>
               </Group>
 
-              <Stepper active={connectionStep} breakpoint="sm">
-                <Stepper.Step
-                  label="Authorize"
-                  description="Grant permissions"
-                  icon={<IconLock size={18} />}
-                >
+              <Stepper active={connectionStep}>
+                <Stepper.Step label="Authorize" description="Grant permissions" icon={<IconLock size={18} />}>
                   <Stack gap="md" py="md">
                     <Alert icon={<IconAlertCircle size={16} />} color="blue" variant="light">
                       <Text size="sm">
@@ -388,24 +554,14 @@ export function SocialConnections() {
                       </Text>
                     </Alert>
                     <List spacing="xs" size="sm">
-                      <List.Item icon={<IconCheck size={14} color="green" />}>
-                        Read and write posts
-                      </List.Item>
-                      <List.Item icon={<IconCheck size={14} color="green" />}>
-                        Access basic profile information
-                      </List.Item>
-                      <List.Item icon={<IconCheck size={14} color="green" />}>
-                        View analytics and insights
-                      </List.Item>
+                      <List.Item icon={<IconCheck size={14} color="green" />}>Read and write posts</List.Item>
+                      <List.Item icon={<IconCheck size={14} color="green" />}>Access basic profile information</List.Item>
+                      <List.Item icon={<IconCheck size={14} color="green" />}>View analytics and insights</List.Item>
                     </List>
                   </Stack>
                 </Stepper.Step>
 
-                <Stepper.Step
-                  label="Connecting"
-                  description="Establishing connection"
-                  loading={connectionStep === 1}
-                >
+                <Stepper.Step label="Connecting" description="Establishing connection" loading={connectionStep === 1}>
                   <Center py="xl">
                     <Stack align="center" gap="md">
                       <Text>Connecting to {selectedPlatform.name}...</Text>
@@ -416,11 +572,7 @@ export function SocialConnections() {
                   </Center>
                 </Stepper.Step>
 
-                <Stepper.Step
-                  label="Complete"
-                  description="Successfully connected"
-                  icon={<IconCheck size={18} />}
-                >
+                <Stepper.Step label="Complete" description="Successfully connected" icon={<IconCheck size={18} />}>
                   <Stack align="center" gap="md" py="md">
                     <ThemeIcon size={60} variant="light" color="green">
                       <IconCheck size={30} />
@@ -443,19 +595,12 @@ export function SocialConnections() {
                     <Button variant="light" onClick={close}>
                       Cancel
                     </Button>
-                    <Button
-                      leftSection={<IconExternalLink size={16} />}
-                      onClick={simulateConnection}
-                    >
+                    <Button leftSection={<IconExternalLink size={16} />} onClick={simulateConnection}>
                       Authorize on {selectedPlatform.name}
                     </Button>
                   </>
                 )}
-                {connectionStep === 3 && (
-                  <Button onClick={close}>
-                    Done
-                  </Button>
-                )}
+                {connectionStep === 3 && <Button onClick={close}>Done</Button>}
               </Group>
             </Stack>
           )}

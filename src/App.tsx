@@ -22,9 +22,10 @@ import { ResetPassword } from './pages/auth/ResetPassword';
 import { VerifyEmail } from './pages/auth/VerifyEmail';
 import GoogleCallback from './pages/GoogleCallback';
 import TikTokCallback from './pages/TikTokCallback';
+import SocialCallback from './pages/SocialCallback';
 
 function App() {
-  const { isAuthenticated, loading } = useAuth();
+  const { loading } = useAuth();
   
   if (loading) {
     return <div>Loading...</div>;
@@ -49,9 +50,11 @@ function App() {
         </Route>
         <Route path="callback" element={<GoogleCallback />} />
         <Route path="/social/tiktok/callback" element={<TikTokCallback />} />
+        {/* Dynamic social media platform callbacks */}
+        <Route path="/social/:platform/callback" element={<SocialCallback />} />
 
         {/* Protected Dashboard Routes */}
-        {isAuthenticated ? (
+        {/* {isAuthenticated ? ( */}
           <Route path="/dashboard/*" element={<DashboardLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="create" element={<ContentCreator />} />
@@ -64,9 +67,9 @@ function App() {
             <Route path="notifications" element={<Notifications />} />
             <Route path="settings" element={<Settings />} />
           </Route>
-        ) : (
+        {/* ) : ( */}
           <Route path="/dashboard/*" element={<Navigate to="/auth/login" replace />} />
-        )}
+        {/* )} */}
 
         {/* Catch all route - redirect to landing */}
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -3,6 +3,8 @@ import axios from "axios";
 
 interface SocialConnectionContextType {
   connectSocial: (platformId: string) => Promise<void>;
+  disconnectSocial: (platformId: string) => Promise<void>;
+  syncSocial: (platformId: string) => Promise<any>;
 }
 
 const API = axios.create({
@@ -24,17 +26,44 @@ export const SocialProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const connectSocial = async (platformId: string) => {
     try {
       const response = await API.get(`v1/social/${platformId}/auth-url`);
-      const data = response.data.data.auth_url;
-      if (data) {
-        window.location.href = response.data.data.auth_url;
+      const authUrl = response.data.data.auth_url;
+      if (authUrl) {
+        window.location.href = authUrl;
+      } else {
+        throw new Error(`No auth URL returned for ${platformId}`);
       }
     } catch (error) {
-      console.error("Error fetching social auth URL:", error);
+      console.error(`Error fetching ${platformId} auth URL:`, error);
+      throw error;
+    }
+  };
+
+  const disconnectSocial = async (platformId: string) => {
+    try {
+      await API.delete(`v1/social/${platformId}/disconnect`);
+      localStorage.removeItem(`${platformId}Data`);
+    } catch (error) {
+      console.error(`Error disconnecting ${platformId}:`, error);
+      throw error;
+    }
+  };
+
+  const syncSocial = async (platformId: string) => {
+    try {
+      const response = await API.post(`v1/social/${platformId}/sync`);
+      const updatedData = response.data.data;
+      if (updatedData) {
+        localStorage.setItem(`${platformId}Data`, JSON.stringify(updatedData));
+      }
+      return updatedData;
+    } catch (error) {
+      console.error(`Error syncing ${platformId}:`, error);
+      throw error;
     }
   };
 
   return (
-    <SocialConnectionContext.Provider value={{ connectSocial }}>
+    <SocialConnectionContext.Provider value={{ connectSocial, disconnectSocial, syncSocial }}>
       {children}
     </SocialConnectionContext.Provider>
   );
