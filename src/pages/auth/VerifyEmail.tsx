@@ -11,52 +11,42 @@ import {
   Paper,
 } from '@mantine/core';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../hooks/useAuth';
 import { IconAlertCircle, IconCheck, IconX, IconMail } from '@tabler/icons-react';
+import authService from '../../services/authService';
 
 export function VerifyEmail() {
-  const { verifyEmail, resendVerification, loading, user } = useAuth();
-  const [verificationStatus, setVerificationStatus] = useState<'loading' | 'success' | 'error' | 'resend'>('loading');
+  const [verificationStatus, setVerificationStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   
   const token = searchParams.get('token');
+  const email = searchParams.get('email');
 
   useEffect(() => {
     const handleVerification = async () => {
-      if (!token) {
+      if (!token || !email) {
         setVerificationStatus('error');
         setError('Invalid verification link');
         return;
       }
 
       try {
-        await verifyEmail(token);
+        await authService.verifyEmail({ email, token });
         setVerificationStatus('success');
         
-        // Redirect to dashboard after 3 seconds
+        // Redirect to login after 3 seconds
         setTimeout(() => {
-          navigate('/');
+          navigate('/auth/login');
         }, 3000);
-      } catch (error) {
+      } catch (error: any) {
         setVerificationStatus('error');
-        setError('Failed to verify email. The link may be expired or invalid.');
+        setError(error.message || 'Failed to verify email. The link may be expired or invalid.');
       }
     };
 
     handleVerification();
-  }, [token, verifyEmail, navigate]);
-
-  const handleResendVerification = async () => {
-    try {
-      setError(null);
-      await resendVerification();
-      setVerificationStatus('resend');
-    } catch (error) {
-      setError('Failed to resend verification email. Please try again.');
-    }
-  };
+  }, [token, email, navigate]);
 
   if (verificationStatus === 'loading') {
     return (
@@ -79,56 +69,17 @@ export function VerifyEmail() {
             Email verified successfully!
           </Title>
           <Text c="dimmed" size="sm" mb="lg">
-            Your email address has been verified. You will be redirected to your dashboard shortly.
+            Your email address has been verified. You can now log in to your account.
           </Text>
         </div>
 
         <Button
           component={Link}
-          to="/"
+          to="/auth/login"
           fullWidth
         >
-          Continue to Dashboard
+          Continue to Login
         </Button>
-      </Stack>
-    );
-  }
-
-  if (verificationStatus === 'resend') {
-    return (
-      <Stack gap="lg" align="center">
-        <ThemeIcon size={60} variant="light" color="blue">
-          <IconMail size={30} />
-        </ThemeIcon>
-        
-        <div style={{ textAlign: 'center' }}>
-          <Title order={2} mb="xs">
-            Verification email sent
-          </Title>
-          <Text c="dimmed" size="sm" mb="lg">
-            We've sent a new verification email to {user?.email}. Please check your inbox and click the verification link.
-          </Text>
-        </div>
-
-        <Paper p="md" withBorder w="100%">
-          <Text size="sm" ta="center" mb="md">
-            Didn't receive the email? Check your spam folder.
-          </Text>
-          <Button
-            variant="light"
-            fullWidth
-            onClick={handleResendVerification}
-            loading={loading}
-          >
-            Send again
-          </Button>
-        </Paper>
-
-        <Text ta="center" size="sm">
-          <Anchor component={Link} to="/auth/login" fw={500}>
-            Back to login
-          </Anchor>
-        </Text>
       </Stack>
     );
   }
@@ -154,25 +105,14 @@ export function VerifyEmail() {
         </Alert>
       )}
 
-      <Stack w="100%">
-        <Button
-          variant="light"
-          fullWidth
-          onClick={handleResendVerification}
-          loading={loading}
-        >
-          Resend verification email
-        </Button>
-        
-        <Button
-          component={Link}
-          to="/auth/login"
-          variant="outline"
-          fullWidth
-        >
-          Back to login
-        </Button>
-      </Stack>
+      <Button
+        component={Link}
+        to="/auth/login"
+        variant="light"
+        fullWidth
+      >
+        Back to login
+      </Button>
     </Stack>
   );
 }

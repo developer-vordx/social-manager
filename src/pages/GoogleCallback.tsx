@@ -15,18 +15,19 @@ export default function GoogleCallbackPage() {
     }
     localStorage.setItem("token", token);
     axios
-      .get(`${import.meta.env.VITE_API_URL}v1/authenticate`, {
+      .get(`${import.meta.env.VITE_API_URL}v1/customerBackOffice/authenticate`, {
         headers: { Authorization: `Bearer ${token}` },
       })
       .then((response) => {
-        localStorage.setItem("user", JSON.stringify(response.data.data));
-        console.log(123, response.data.data)
+        const userData = response.data.data;
+        localStorage.setItem("user", JSON.stringify(userData));
+        console.log('Google login successful, user data:', userData);
         navigate("/dashboard");
-        console.log(1234, response)
       })
       .catch((err) => {
         console.error("Failed to fetch user details:", err);
-        navigate("/login");
+        localStorage.removeItem("token");
+        navigate("/auth/login");
       });
   }, [navigate]);
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Container,
   Stack,
@@ -12,197 +12,212 @@ import {
   Menu,
   TextInput,
   Select,
-  Grid,
-  Paper,
-  ThemeIcon,
-  Avatar,
-  Tabs,
   SimpleGrid,
   Image,
   Pagination,
   Modal,
   Textarea,
+  Paper,
+  ThemeIcon,
+  Loader,
+  Center,
+  Alert,
 } from '@mantine/core';
 import {
   IconPlus,
   IconSearch,
-  IconFilter,
   IconDots,
   IconEdit,
   IconTrash,
   IconEye,
-  IconShare,
   IconHeart,
   IconMessageCircle,
-  IconRepeat,
+  IconShare,
+  IconBrandTiktok,
   IconBrandInstagram,
+  IconBrandFacebook,
+  IconBrandYoutube,
   IconBrandTwitter,
   IconBrandLinkedin,
-  IconBrandFacebook,
-  IconCalendar,
-  IconTrendingUp,
+  IconBrandPinterest,
+  IconBrandReddit,
   IconPhoto,
   IconVideo,
   IconFileText,
+  IconRepeat,
+  IconAlertCircle,
+  IconCheck,
 } from '@tabler/icons-react';
 import { useNavigate } from 'react-router-dom';
 import { useDisclosure } from '@mantine/hooks';
+import { notifications } from '@mantine/notifications';
+import postService, { Post, PaginatedPosts } from '../services/postService';
 
-interface Post {
-  id: string;
-  platform: 'instagram' | 'twitter' | 'linkedin' | 'facebook';
-  content: string;
-  mediaType: 'image' | 'video' | 'text' | 'carousel';
-  mediaUrl?: string;
-  status: 'published' | 'scheduled' | 'draft' | 'failed';
-  publishedAt?: Date;
-  scheduledFor?: Date;
-  engagement: {
-    likes: number;
-    comments: number;
-    shares: number;
-    reach: number;
-  };
-  hashtags: string[];
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-const mockPosts: Post[] = [
-  {
-    id: '1',
-    platform: 'instagram',
-    content: 'Excited to share our latest product launch! 🚀 This innovative solution will transform how you manage your social media presence. What do you think? #ProductLaunch #Innovation #SocialMedia',
-    mediaType: 'image',
-    mediaUrl: 'https://images.pexels.com/photos/267389/pexels-photo-267389.jpeg?auto=compress&cs=tinysrgb&w=400',
-    status: 'published',
-    publishedAt: new Date('2024-12-10T10:00:00'),
-    engagement: { likes: 245, comments: 18, shares: 12, reach: 3200 },
-    hashtags: ['#ProductLaunch', '#Innovation', '#SocialMedia'],
-    createdAt: new Date('2024-12-09T15:30:00'),
-    updatedAt: new Date('2024-12-10T10:00:00'),
-  },
-  {
-    id: '2',
-    platform: 'twitter',
-    content: 'Just published a comprehensive guide on social media marketing trends for 2024. Check it out and let me know your thoughts! 📈',
-    mediaType: 'text',
-    status: 'published',
-    publishedAt: new Date('2024-12-09T14:30:00'),
-    engagement: { likes: 89, comments: 12, shares: 24, reach: 1800 },
-    hashtags: ['#SocialMediaMarketing', '#Trends2024', '#DigitalMarketing'],
-    createdAt: new Date('2024-12-09T12:00:00'),
-    updatedAt: new Date('2024-12-09T14:30:00'),
-  },
-  {
-    id: '3',
-    platform: 'linkedin',
-    content: 'The future of work is here, and it\'s more flexible than ever. Here are 5 key trends shaping the modern workplace that every leader should know about.',
-    mediaType: 'carousel',
-    status: 'published',
-    publishedAt: new Date('2024-12-08T09:00:00'),
-    engagement: { likes: 156, comments: 28, shares: 45, reach: 4500 },
-    hashtags: ['#FutureOfWork', '#Leadership', '#WorkplaceTrends'],
-    createdAt: new Date('2024-12-07T16:00:00'),
-    updatedAt: new Date('2024-12-08T09:00:00'),
-  },
-  {
-    id: '4',
-    platform: 'facebook',
-    content: 'Behind the scenes of our latest campaign shoot! Our team worked incredibly hard to bring this vision to life. Swipe to see the magic happen ✨',
-    mediaType: 'video',
-    mediaUrl: 'https://images.pexels.com/photos/3184291/pexels-photo-3184291.jpeg?auto=compress&cs=tinysrgb&w=400',
-    status: 'scheduled',
-    scheduledFor: new Date('2024-12-15T16:00:00'),
-    engagement: { likes: 0, comments: 0, shares: 0, reach: 0 },
-    hashtags: ['#BehindTheScenes', '#TeamWork', '#Creative'],
-    createdAt: new Date('2024-12-10T11:00:00'),
-    updatedAt: new Date('2024-12-10T11:00:00'),
-  },
-  {
-    id: '5',
-    platform: 'instagram',
-    content: 'Monday motivation: Success is not final, failure is not fatal: it is the courage to continue that counts. 💪 #MondayMotivation #Success #Inspiration',
-    mediaType: 'image',
-    mediaUrl: 'https://images.pexels.com/photos/1181677/pexels-photo-1181677.jpeg?auto=compress&cs=tinysrgb&w=400',
-    status: 'draft',
-    engagement: { likes: 0, comments: 0, shares: 0, reach: 0 },
-    hashtags: ['#MondayMotivation', '#Success', '#Inspiration'],
-    createdAt: new Date('2024-12-10T08:00:00'),
-    updatedAt: new Date('2024-12-10T08:00:00'),
-  },
-];
-
-const platformConfig = {
-  instagram: { icon: IconBrandInstagram, color: 'pink', label: 'Instagram' },
-  twitter: { icon: IconBrandTwitter, color: 'blue', label: 'Twitter' },
-  linkedin: { icon: IconBrandLinkedin, color: 'blue', label: 'LinkedIn' },
-  facebook: { icon: IconBrandFacebook, color: 'blue', label: 'Facebook' },
+// Platform icons mapping
+const platformIcons: Record<string, any> = {
+  tiktok: IconBrandTiktok,
+  instagram: IconBrandInstagram,
+  facebook: IconBrandFacebook,
+  youtube: IconBrandYoutube,
+  x: IconBrandTwitter,
+  linkedin: IconBrandLinkedin,
+  pinterest: IconBrandPinterest,
+  reddit: IconBrandReddit,
 };
 
 const statusConfig = {
   published: { color: 'green', label: 'Published' },
-  scheduled: { color: 'yellow', label: 'Scheduled' },
+  pending: { color: 'yellow', label: 'Pending' },
   draft: { color: 'gray', label: 'Draft' },
   failed: { color: 'red', label: 'Failed' },
 };
 
-const mediaTypeConfig = {
-  image: { icon: IconPhoto, color: 'blue' },
-  video: { icon: IconVideo, color: 'red' },
-  text: { icon: IconFileText, color: 'gray' },
-  carousel: { icon: IconPhoto, color: 'violet' },
+const mediaTypeIcons: Record<string, any> = {
+  image: IconPhoto,
+  video: IconVideo,
+  text: IconFileText,
 };
 
 export function Posts() {
   const navigate = useNavigate();
+  
+  // Data states
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [pagination, setPagination] = useState<PaginatedPosts | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+  
+  // Filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedPlatform, setSelectedPlatform] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
-  const [activePage, setActivePage] = useState(1);
-  const [selectedPost, setSelectedPost] = useState<Post | null>(null);
-  const [opened, { open, close }] = useDisclosure(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  
+  // UI states
+  const [detailModalOpened, { open: openDetail, close: closeDetail }] = useDisclosure(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
-  const filteredPosts = mockPosts.filter(post => {
-    const matchesSearch = post.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         post.hashtags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesPlatform = selectedPlatform === 'all' || post.platform === selectedPlatform;
-    const matchesStatus = selectedStatus === 'all' || post.status === selectedStatus;
+  // Load posts on mount and when filters change
+  useEffect(() => {
+    let isMounted = true;
     
-    return matchesSearch && matchesPlatform && matchesStatus;
-  });
-
-  const postsPerPage = 6;
-  const totalPages = Math.ceil(filteredPosts.length / postsPerPage);
-  const startIndex = (activePage - 1) * postsPerPage;
-  const paginatedPosts = filteredPosts.slice(startIndex, startIndex + postsPerPage);
-
-  const getEngagementRate = (post: Post) => {
-    if (post.engagement.reach === 0) return 0;
-    const totalEngagement = post.engagement.likes + post.engagement.comments + post.engagement.shares;
-    return ((totalEngagement / post.engagement.reach) * 100).toFixed(1);
-  };
-
-  const handlePostClick = (post: Post) => {
-    setSelectedPost(post);
-    open();
-  };
-
-  const platformStats = Object.keys(platformConfig).map(platform => {
-    const posts = mockPosts.filter(p => p.platform === platform);
-    const publishedPosts = posts.filter(p => p.status === 'published');
-    const totalEngagement = publishedPosts.reduce((sum, post) => 
-      sum + post.engagement.likes + post.engagement.comments + post.engagement.shares, 0
-    );
-    
-    return {
-      platform,
-      totalPosts: posts.length,
-      publishedPosts: publishedPosts.length,
-      totalEngagement,
-      avgEngagement: publishedPosts.length > 0 ? Math.round(totalEngagement / publishedPosts.length) : 0,
+    const load = async () => {
+      if (isMounted) {
+        await loadPosts();
+      }
     };
-  });
+    
+    load();
+    
+    return () => {
+      isMounted = false;
+    };
+  }, [currentPage, selectedPlatform, selectedStatus, searchQuery]); // Reload when filters change
+
+  const loadPosts = async () => {
+    try {
+      setLoading(true);
+      const params: any = {
+        page: currentPage,
+        per_page: 9,
+      };
+
+      if (selectedPlatform !== 'all') params.platform = selectedPlatform;
+      if (selectedStatus !== 'all') params.status = selectedStatus;
+      if (searchQuery) params.search = searchQuery;
+
+      const result = await postService.getPosts(params);
+      setPagination(result);
+      setPosts(Array.isArray(result.data) ? result.data : []);
+    } catch (error: any) {
+      notifications.show({
+        title: 'Error',
+        message: error.message || 'Failed to load posts',
+        color: 'red',
+      });
+      setPosts([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePostClick = async (post: Post) => {
+    try {
+      // Load full post details
+      const fullPost = await postService.getPost(post.id);
+      setSelectedPost(fullPost);
+      openDetail();
+    } catch (error: any) {
+      notifications.show({
+        title: 'Error',
+        message: error.message || 'Failed to load post details',
+        color: 'red',
+      });
+    }
+  };
+
+  const handleDeletePost = async (postId: number, event: React.MouseEvent) => {
+    event.stopPropagation();
+    
+    if (!confirm('Are you sure you want to delete this post?')) {
+      return;
+    }
+
+    try {
+      setDeleteLoading(true);
+      await postService.deletePost(postId);
+      
+      notifications.show({
+        title: 'Success',
+        message: 'Post deleted successfully',
+        color: 'green',
+        icon: <IconCheck size={16} />,
+      });
+
+      // Reload posts
+      loadPosts();
+    } catch (error: any) {
+      notifications.show({
+        title: 'Error',
+        message: error.message || 'Failed to delete post',
+        color: 'red',
+      });
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const handlePublishPost = async (postId: number) => {
+    try {
+      const result = await postService.publishPost(postId);
+      
+      const successCount = Object.values(result.results).filter(r => r.success).length;
+      
+      notifications.show({
+        title: 'Publishing Complete',
+        message: `Successfully published to ${successCount} platform(s)`,
+        color: 'green',
+      });
+
+      // Reload posts
+      loadPosts();
+      closeDetail();
+    } catch (error: any) {
+      notifications.show({
+        title: 'Error',
+        message: error.message || 'Failed to publish post',
+        color: 'red',
+      });
+    }
+  };
+
+  if (loading && posts.length === 0) {
+    return (
+      <Center h={400}>
+        <Loader size="lg" />
+      </Center>
+    );
+  }
 
   return (
     <Container size="xl">
@@ -222,34 +237,6 @@ export function Posts() {
           </Button>
         </Group>
 
-        {/* Platform Statistics */}
-        <SimpleGrid cols={{ base: 2, md: 4 }}>
-          {platformStats.map(stat => {
-            const config = platformConfig[stat.platform as keyof typeof platformConfig];
-            return (
-              <Card key={stat.platform} shadow="sm" padding="lg" radius="md" withBorder>
-                <Group justify="space-between" mb="xs">
-                  <ThemeIcon size="lg" variant="light" color={config.color}>
-                    <config.icon size={20} />
-                  </ThemeIcon>
-                  <Badge variant="light" size="sm">
-                    {stat.publishedPosts} published
-                  </Badge>
-                </Group>
-                <Text size="xl" fw={700}>
-                  {stat.totalPosts}
-                </Text>
-                <Text c="dimmed" size="sm">
-                  {config.label} Posts
-                </Text>
-                <Text size="xs" c="dimmed" mt={4}>
-                  Avg. {stat.avgEngagement} engagements
-                </Text>
-              </Card>
-            );
-          })}
-        </SimpleGrid>
-
         {/* Filters */}
         <Card shadow="sm" padding="lg" radius="md" withBorder>
           <Group justify="space-between">
@@ -265,41 +252,61 @@ export function Posts() {
                 placeholder="All platforms"
                 data={[
                   { value: 'all', label: 'All Platforms' },
+                  { value: 'tiktok', label: 'TikTok' },
                   { value: 'instagram', label: 'Instagram' },
-                  { value: 'twitter', label: 'Twitter' },
-                  { value: 'linkedin', label: 'LinkedIn' },
                   { value: 'facebook', label: 'Facebook' },
+                  { value: 'youtube', label: 'YouTube' },
+                  { value: 'x', label: 'X (Twitter)' },
+                  { value: 'linkedin', label: 'LinkedIn' },
                 ]}
                 value={selectedPlatform}
-                onChange={setSelectedPlatform}
+                onChange={(value) => setSelectedPlatform(value || 'all')}
                 w={150}
+                clearable
               />
               <Select
                 placeholder="All statuses"
                 data={[
                   { value: 'all', label: 'All Statuses' },
                   { value: 'published', label: 'Published' },
-                  { value: 'scheduled', label: 'Scheduled' },
+                  { value: 'pending', label: 'Pending' },
                   { value: 'draft', label: 'Draft' },
                   { value: 'failed', label: 'Failed' },
                 ]}
                 value={selectedStatus}
-                onChange={setSelectedStatus}
+                onChange={(value) => setSelectedStatus(value || 'all')}
                 w={150}
+                clearable
               />
             </Group>
             <Text size="sm" c="dimmed">
-              {filteredPosts.length} posts found
+              {pagination?.total || 0} posts found
             </Text>
           </Group>
         </Card>
 
         {/* Posts Grid */}
+        {posts.length === 0 ? (
+          <Card shadow="sm" padding="xl" radius="md" withBorder>
+            <Stack align="center" gap="md">
+              <IconFileText size={48} color="gray" />
+              <Title order={3} c="dimmed">No posts found</Title>
+              <Text c="dimmed">
+                {searchQuery || selectedPlatform !== 'all' || selectedStatus !== 'all'
+                  ? 'Try adjusting your filters'
+                  : 'Create your first post to get started'}
+              </Text>
+              <Button onClick={() => navigate('/dashboard/create')}>
+                Create Post
+              </Button>
+            </Stack>
+          </Card>
+        ) : (
         <SimpleGrid cols={{ base: 1, md: 2, lg: 3 }}>
-          {paginatedPosts.map((post) => {
-            const platformConf = platformConfig[post.platform];
+            {posts.map((post) => {
             const statusConf = statusConfig[post.status];
-            const mediaConf = mediaTypeConfig[post.mediaType];
+              const hasMedia = (post.postFiles?.length || 0) > 0;
+              const mediaType = hasMedia && post.postFiles?.[0]?.file_type;
             
             return (
               <Card
@@ -314,15 +321,14 @@ export function Posts() {
                 <Stack gap="sm">
                   <Group justify="space-between">
                     <Group gap="xs">
-                      <ThemeIcon size="sm" variant="light" color={platformConf.color}>
-                        <platformConf.icon size={14} />
+                        {mediaType && (
+                          <ThemeIcon size="xs" variant="light">
+                            {mediaType === 'image' ? <IconPhoto size={10} /> : <IconVideo size={10} />}
                       </ThemeIcon>
-                      <Text size="sm" fw={500}>
-                        {platformConf.label}
+                        )}
+                        <Text size="sm" fw={500} lineClamp={1}>
+                          {post.title}
                       </Text>
-                      <ThemeIcon size="xs" variant="light" color={mediaConf.color}>
-                        <mediaConf.icon size={10} />
-                      </ThemeIcon>
                     </Group>
                     <Menu shadow="md" width={160}>
                       <Menu.Target>
@@ -335,82 +341,72 @@ export function Posts() {
                         </ActionIcon>
                       </Menu.Target>
                       <Menu.Dropdown>
-                        <Menu.Item leftSection={<IconEye size={14} />}>
+                          <Menu.Item leftSection={<IconEye size={14} />} onClick={(e) => { e.stopPropagation(); handlePostClick(post); }}>
                           View Details
                         </Menu.Item>
-                        <Menu.Item leftSection={<IconEdit size={14} />}>
+                          <Menu.Item leftSection={<IconEdit size={14} />} onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/posts/${post.id}/edit`); }}>
                           Edit Post
                         </Menu.Item>
-                        <Menu.Item leftSection={<IconRepeat size={14} />}>
+                          {post.status === 'draft' && (
+                            <Menu.Item leftSection={<IconRepeat size={14} />} onClick={(e) => { e.stopPropagation(); }}>
                           Duplicate
                         </Menu.Item>
+                          )}
                         <Menu.Divider />
-                        <Menu.Item color="red" leftSection={<IconTrash size={14} />}>
+                          <Menu.Item 
+                            color="red" 
+                            leftSection={<IconTrash size={14} />}
+                            onClick={(e) => handleDeletePost(post.id, e)}
+                          >
                           Delete
                         </Menu.Item>
                       </Menu.Dropdown>
                     </Menu>
                   </Group>
 
-                  {post.mediaUrl && (
-                    <Image
-                      src={post.mediaUrl}
-                      alt="Post media"
-                      radius="sm"
-                      h={120}
-                      fit="cover"
-                    />
-                  )}
-
                   <Text size="sm" lineClamp={3}>
-                    {post.content}
+                      {post.description || 'No description'}
                   </Text>
 
+                    {post.tags && post.tags.length > 0 && (
                   <Group gap="xs">
-                    {post.hashtags.slice(0, 3).map((tag, index) => (
+                        {post.tags.slice(0, 3).map((tag, index) => (
                       <Badge key={index} size="xs" variant="light">
-                        {tag}
+                            #{tag.replace(/^#/, '')}
                       </Badge>
                     ))}
-                    {post.hashtags.length > 3 && (
+                        {post.tags.length > 3 && (
                       <Badge size="xs" variant="light" color="gray">
-                        +{post.hashtags.length - 3}
+                            +{post.tags.length - 3}
                       </Badge>
                     )}
                   </Group>
+                    )}
 
                   <Group justify="space-between">
                     <Badge color={statusConf.color} variant="light" size="sm">
                       {statusConf.label}
                     </Badge>
                     <Text size="xs" c="dimmed">
-                      {post.status === 'published' && post.publishedAt
-                        ? post.publishedAt.toLocaleDateString()
-                        : post.status === 'scheduled' && post.scheduledFor
-                        ? `Scheduled: ${post.scheduledFor.toLocaleDateString()}`
-                        : `Created: ${post.createdAt.toLocaleDateString()}`}
+                        {new Date(post.created_at).toLocaleDateString()}
                     </Text>
                   </Group>
 
-                  {post.status === 'published' && (
-                    <Group justify="space-between" pt="xs">
-                      <Group gap="lg">
+                    {post.target_platforms && post.target_platforms.length > 0 && (
                         <Group gap="xs">
-                          <IconHeart size={14} color="red" />
-                          <Text size="xs">{post.engagement.likes}</Text>
-                        </Group>
-                        <Group gap="xs">
-                          <IconMessageCircle size={14} color="blue" />
-                          <Text size="xs">{post.engagement.comments}</Text>
-                        </Group>
-                        <Group gap="xs">
-                          <IconShare size={14} color="green" />
-                          <Text size="xs">{post.engagement.shares}</Text>
-                        </Group>
-                      </Group>
-                      <Badge size="xs" color="green" variant="light">
-                        {getEngagementRate(post)}% engagement
+                        {post.target_platforms.slice(0, 4).map((platform, index) => {
+                          const Icon = platformIcons[platform] || IconPhoto;
+                          return (
+                            <ThemeIcon key={index} size="xs" variant="light">
+                              <Icon size={10} />
+                            </ThemeIcon>
+                          );
+                        })}
+                        {post.target_platforms.length > 4 && (
+                          <Badge size="xs" variant="light">
+                            +{post.target_platforms.length - 4}
                       </Badge>
+                        )}
                     </Group>
                   )}
                 </Stack>
@@ -418,14 +414,15 @@ export function Posts() {
             );
           })}
         </SimpleGrid>
+        )}
 
         {/* Pagination */}
-        {totalPages > 1 && (
+        {pagination && pagination.last_page > 1 && (
           <Group justify="center">
             <Pagination
-              value={activePage}
-              onChange={setActivePage}
-              total={totalPages}
+              value={currentPage}
+              onChange={setCurrentPage}
+              total={pagination.last_page}
               size="sm"
             />
           </Group>
@@ -433,112 +430,141 @@ export function Posts() {
 
         {/* Post Detail Modal */}
         <Modal
-          opened={opened}
-          onClose={close}
-          title={selectedPost ? `${platformConfig[selectedPost.platform].label} Post` : ''}
+          opened={detailModalOpened}
+          onClose={closeDetail}
+          title={selectedPost ? selectedPost.title : 'Post Details'}
           size="lg"
         >
           {selectedPost && (
             <Stack gap="md">
               <Group justify="space-between">
-                <Group gap="xs">
-                  <ThemeIcon
-                    size="md"
-                    variant="light"
-                    color={platformConfig[selectedPost.platform].color}
-                  >
-                    {React.createElement(platformConfig[selectedPost.platform].icon, { size: 18 })}
-                  </ThemeIcon>
-                  <div>
-                    <Text fw={500}>{platformConfig[selectedPost.platform].label}</Text>
-                    <Text size="xs" c="dimmed">
-                      {selectedPost.status === 'published' && selectedPost.publishedAt
-                        ? `Published: ${selectedPost.publishedAt.toLocaleString()}`
-                        : selectedPost.status === 'scheduled' && selectedPost.scheduledFor
-                        ? `Scheduled: ${selectedPost.scheduledFor.toLocaleString()}`
-                        : `Created: ${selectedPost.createdAt.toLocaleString()}`}
-                    </Text>
-                  </div>
-                </Group>
                 <Badge
                   color={statusConfig[selectedPost.status].color}
                   variant="light"
+                  size="lg"
                 >
                   {statusConfig[selectedPost.status].label}
                 </Badge>
+                <Text size="xs" c="dimmed">
+                  Created: {new Date(selectedPost.created_at).toLocaleString()}
+                </Text>
               </Group>
 
-              {selectedPost.mediaUrl && (
-                <Image
-                  src={selectedPost.mediaUrl}
-                  alt="Post media"
-                  radius="md"
-                  mah={300}
-                  fit="contain"
-                />
+              {selectedPost.postFiles && selectedPost.postFiles.length > 0 && (
+                <SimpleGrid cols={selectedPost.postFiles.length > 1 ? 2 : 1}>
+                  {selectedPost.postFiles.map((file) => (
+                    <Paper key={file.id} p="xs" withBorder>
+                      {file.file_type === 'image' ? (
+                        <div>
+                          <IconPhoto size={16} />
+                          <Text size="xs" c="dimmed">Image file</Text>
+                        </div>
+                      ) : (
+                        <div>
+                          <IconVideo size={16} />
+                          <Text size="xs" c="dimmed">Video file</Text>
+                        </div>
+                      )}
+                      <Text size="xs" mt="xs">
+                        {(file.file_size / (1024 * 1024)).toFixed(2)} MB
+                      </Text>
+                    </Paper>
+                  ))}
+                </SimpleGrid>
               )}
 
               <Textarea
-                label="Content"
-                value={selectedPost.content}
+                label="Description"
+                value={selectedPost.description || 'No description'}
                 readOnly
                 autosize
                 minRows={3}
               />
 
+              {selectedPost.tags && selectedPost.tags.length > 0 && (
               <div>
-                <Text size="sm" fw={500} mb="xs">Hashtags</Text>
+                  <Text size="sm" fw={500} mb="xs">Tags</Text>
                 <Group gap="xs">
-                  {selectedPost.hashtags.map((tag, index) => (
+                    {selectedPost.tags.map((tag, index) => (
                     <Badge key={index} variant="light">
-                      {tag}
+                        #{tag.replace(/^#/, '')}
                     </Badge>
                   ))}
                 </Group>
               </div>
+              )}
 
-              {selectedPost.status === 'published' && (
-                <Paper p="md" withBorder>
-                  <Text size="sm" fw={500} mb="sm">Engagement Metrics</Text>
-                  <SimpleGrid cols={4}>
-                    <div style={{ textAlign: 'center' }}>
-                      <Text size="lg" fw={700} c="red">
-                        {selectedPost.engagement.likes}
-                      </Text>
-                      <Text size="xs" c="dimmed">Likes</Text>
+              {selectedPost.target_platforms && selectedPost.target_platforms.length > 0 && (
+                <div>
+                  <Text size="sm" fw={500} mb="xs">Target Platforms</Text>
+                  <Group gap="xs">
+                    {selectedPost.target_platforms.map((platform, index) => {
+                      const Icon = platformIcons[platform] || IconPhoto;
+                      return (
+                        <Paper key={index} p="xs" withBorder>
+                          <Group gap="xs">
+                            <Icon size={16} />
+                            <Text size="sm">{platform}</Text>
+                          </Group>
+                        </Paper>
+                      );
+                    })}
+                  </Group>
                     </div>
-                    <div style={{ textAlign: 'center' }}>
-                      <Text size="lg" fw={700} c="blue">
-                        {selectedPost.engagement.comments}
+              )}
+
+              {selectedPost.socialPosts && selectedPost.socialPosts.length > 0 && (
+                <div>
+                  <Text size="sm" fw={500} mb="xs">Published To</Text>
+                  <Stack gap="xs">
+                    {selectedPost.socialPosts.map((socialPost) => (
+                      <Paper key={socialPost.id} p="sm" withBorder>
+                        <Group justify="space-between">
+                          <Group gap="xs">
+                            {platformIcons[socialPost.socialAccount?.slug || ''] && 
+                              React.createElement(platformIcons[socialPost.socialAccount?.slug || ''], { size: 16 })
+                            }
+                            <div>
+                              <Text size="sm" fw={500}>
+                                {socialPost.socialAccount?.name}
                       </Text>
-                      <Text size="xs" c="dimmed">Comments</Text>
-                    </div>
-                    <div style={{ textAlign: 'center' }}>
-                      <Text size="lg" fw={700} c="green">
-                        {selectedPost.engagement.shares}
+                              <Text size="xs" c="dimmed">
+                                {new Date(socialPost.published_at || '').toLocaleString()}
                       </Text>
-                      <Text size="xs" c="dimmed">Shares</Text>
                     </div>
-                    <div style={{ textAlign: 'center' }}>
-                      <Text size="lg" fw={700} c="violet">
-                        {selectedPost.engagement.reach}
+                          </Group>
+                          <Badge
+                            color={socialPost.status === 'published' ? 'green' : socialPost.status === 'failed' ? 'red' : 'yellow'}
+                            size="sm"
+                          >
+                            {socialPost.status}
+                          </Badge>
+                        </Group>
+                        {socialPost.post_url && (
+                          <Text size="xs" c="blue" mt="xs" style={{ cursor: 'pointer' }} onClick={() => window.open(socialPost.post_url, '_blank')}>
+                            View on platform →
                       </Text>
-                      <Text size="xs" c="dimmed">Reach</Text>
+                        )}
+                      </Paper>
+                    ))}
+                  </Stack>
                     </div>
-                  </SimpleGrid>
-                  <Text size="sm" ta="center" mt="sm" c="dimmed">
-                    Engagement Rate: {getEngagementRate(selectedPost)}%
-                  </Text>
-                </Paper>
               )}
 
               <Group justify="flex-end">
-                <Button variant="light" onClick={close}>
+                <Button variant="light" onClick={closeDetail}>
                   Close
                 </Button>
-                <Button onClick={() => navigate('/create')}>
+                {selectedPost.status === 'draft' && (
+                  <Button onClick={() => handlePublishPost(selectedPost.id)}>
+                    Publish Now
+                  </Button>
+                )}
+                {selectedPost.status !== 'published' && (
+                  <Button variant="light" onClick={() => navigate(`/dashboard/posts/${selectedPost.id}/edit`)}>
                   Edit Post
                 </Button>
+                )}
               </Group>
             </Stack>
           )}

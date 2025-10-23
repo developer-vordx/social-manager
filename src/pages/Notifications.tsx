@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Container,
   Title,
@@ -46,8 +46,9 @@ import {
   IconBellRinging,
   IconArchive,
 } from '@tabler/icons-react';
-import { useNotifications } from '../hooks/useNotifications';
 import { useNavigate } from 'react-router-dom';
+import { notificationService } from '../services';
+import type { Notification as NotificationType } from '../services/notificationService';
 
 const notificationTypeConfig = {
   info: { color: 'blue', icon: IconInfoCircle },
@@ -69,21 +70,90 @@ const platformConfig = {
 
 export function Notifications() {
   const navigate = useNavigate();
-  const { notifications, unreadCount, markAsRead, markAllAsRead, deleteNotification, clearAll } = useNotifications();
+  const [notifications, setNotifications] = useState<NotificationType[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
 
-  const filteredNotifications = notifications.filter(notification => {
-    const matchesSearch = notification.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         notification.message.toLowerCase().includes(searchQuery.toLowerCase());
+  useEffect(() => {
+    let isMounted = true;
+    
+    const load = async () => {
+      if (isMounted) {
+        await loadNotifications();
+      }
+    };
+    
+    load();
+    
+    return () => {
+      isMounted = false;
+    };
+  }, []); // Empty dependency array - only load once
+
+  const loadNotifications = async () => {
+    try {
+      setLoading(true);
+      const data = await notificationService.getNotifications();
+      setNotifications(data.notifications);
+      setUnreadCount(data.unread_count);
+    } catch (error: any) {
+      console.error('Failed to load notifications:', error);
+      setNotifications([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const markAsRead = async (id: string) => {
+    try {
+      await notificationService.markAsRead(id);
+      loadNotifications();
+    } catch (error: any) {
+      console.error('Failed to mark as read:', error);
+    }
+  };
+
+  const markAllAsRead = async () => {
+    try {
+      await notificationService.markAllAsRead();
+      loadNotifications();
+    } catch (error: any) {
+      console.error('Failed to mark all as read:', error);
+    }
+  };
+
+  const deleteNotification = async (id: string) => {
+    try {
+      await notificationService.deleteNotification(id);
+      loadNotifications();
+    } catch (error: any) {
+      console.error('Failed to delete notification:', error);
+    }
+  };
+
+  const clearAll = async () => {
+    try {
+      await notificationService.clearAll();
+      loadNotifications();
+    } catch (error: any) {
+      console.error('Failed to clear all:', error);
+    }
+  };
+
+  const filteredNotifications = Array.isArray(notifications) ? notifications.filter(notification => {
+    const notifData = notification.data || {};
+    const matchesSearch = (notifData.title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         (notifData.message || '').toLowerCase().includes(searchQuery.toLowerCase());
     const matchesType = filterType === 'all' || notification.type === filterType;
     const matchesStatus = filterStatus === 'all' || 
-                         (filterStatus === 'unread' && !notification.read) ||
-                         (filterStatus === 'read' && notification.read);
+                         (filterStatus === 'unread' && !notification.read_at) ||
+                         (filterStatus === 'read' && notification.read_at);
     
     return matchesSearch && matchesType && matchesStatus;
-  });
+  }) : [];
 
   const getTimeAgo = (timestamp: Date) => {
     const now = new Date();

@@ -59,34 +59,28 @@ export function ResetPassword() {
   });
 
   useEffect(() => {
-    // Validate token on component mount
-    const validateToken = async () => {
-      if (!token) {
-        setTokenValid(false);
-        return;
-      }
-
-      try {
-        // Simulate token validation API call
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // For demo purposes, consider token valid if it's not empty
-        setTokenValid(true);
-      } catch (error) {
-        setTokenValid(false);
-      }
-    };
-
-    validateToken();
-  }, [token]);
+    // Validate token exists
+    if (!token || !email) {
+      setTokenValid(false);
+    }
+  }, [token, email]);
 
   const handleSubmit = async (values: typeof form.values) => {
+    if (!token || !email) {
+      setError('Invalid reset link');
+      return;
+    }
+
     try {
       setError(null);
       setLoading(true);
       
-      // Simulate API call to reset password
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      await authService.setPassword({
+        token,
+        email,
+        password: values.password,
+        password_confirmation: values.confirmPassword,
+      });
       
       setSuccess(true);
       
@@ -94,8 +88,8 @@ export function ResetPassword() {
       setTimeout(() => {
         navigate('/auth/login');
       }, 3000);
-    } catch (error) {
-      setError('Failed to reset password. Please try again.');
+    } catch (error: any) {
+      setError(error.message || 'Failed to reset password. Please try again.');
     } finally {
       setLoading(false);
     }

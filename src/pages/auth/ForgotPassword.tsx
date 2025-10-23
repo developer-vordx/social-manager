@@ -15,6 +15,7 @@ import {
 import { useForm } from '@mantine/form';
 import { Link } from 'react-router-dom';
 import { IconAlertCircle, IconMail, IconCheck, IconArrowLeft } from '@tabler/icons-react';
+import authService from '../../services/authService';
 
 export function ForgotPassword() {
   const [loading, setLoading] = useState(false);
@@ -35,12 +36,10 @@ export function ForgotPassword() {
       setError(null);
       setLoading(true);
       
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
+      await authService.forgotPassword(values.email);
       setEmailSent(true);
-    } catch (error) {
-      setError('Failed to send reset email. Please try again.');
+    } catch (error: any) {
+      setError(error.message || 'Failed to send reset email. Please try again.');
     } finally {
       setLoading(false);
     }

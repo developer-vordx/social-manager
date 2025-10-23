@@ -6,8 +6,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     allowedHosts: [
-      "192.168.100.225", 
-      "rfc-floppy-attempted-austin.trycloudflare.com"
+      "192.168.100.225",
+      "draws-modelling-gap-listening.trycloudflare.com"
     ],
     host: true, // allow access from external devices/tunnels
     port: 3000,

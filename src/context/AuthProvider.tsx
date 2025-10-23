@@ -1,62 +1,80 @@
 // src/context/AuthProvider.tsx
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import axios from "axios";
-
-interface User {
-  id: string;
-  name: string;
-  email: string;
-}
-
-const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,  
-});
+import authService, { AuthUser } from "../services/authService";
 
 interface AuthContextType {
-  user: User | null;
+  user: AuthUser | null;
   isAuthenticated: boolean;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, phone: string, password: string, confirmPassword: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  googleLogin: () => void;
+  facebookLogin: () => void;
+  xLogin: () => void;
+  linkedinLogin: () => void;
+  tiktokLogin: () => void;
+  setUserFromToken: (userData: AuthUser) => void;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
+  // Initialize user from localStorage
   useEffect(() => {
-    const token = localStorage.getItem("token");
-    const userData = localStorage.getItem("user");
+    const initAuth = async () => {
+      const token = localStorage.getItem("token");
+      const userData = localStorage.getItem("user");
 
-    if (token && userData) {
-      setUser(JSON.parse(userData));
-    }
+      if (token && userData) {
+        try {
+          setUser(JSON.parse(userData));
+          // Optionally refresh user data from API
+          // await refreshUser();
+        } catch (error) {
+          console.error('Error parsing user data:', error);
+          localStorage.removeItem("token");
+          localStorage.removeItem("user");
+        }
+      }
 
-    setLoading(false);
+      setLoading(false);
+    };
+
+    initAuth();
   }, []);
- 
+
+  /**
+   * Login with email and password
+   */
   const login = async (email: string, password: string) => {
     try {
-      const response = await API.post("/v1/login", { email, password });
-      const { token, user } = response.data.data;
+      setLoading(true);
+      const response = await authService.login({ email, password });
 
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(user));
-      setUser(user);
+      localStorage.setItem("token", response.token);
+      localStorage.setItem("user", JSON.stringify(response.customer));
+      setUser(response.customer);
 
       console.log("Login successful. Redirecting to dashboard...");
       navigate("/dashboard");
     } catch (error: any) {
-      console.error("Login failed:", error?.response?.data.data || error.message);
+      console.error("Login failed:", error.message);
       throw error;
+    } finally {
+      setLoading(false);
     }
   };
 
+  /**
+   * Sign up new customer
+   */
   const signup = async (
     name: string,
     email: string,
@@ -65,44 +83,91 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     confirmPassword: string
   ) => {
     try {
-      const response = await API.post("/v1/signup", {
+      setLoading(true);
+      const response = await authService.signup({
         name,
         email,
         phone,
         password,
         password_confirmation: confirmPassword,
       });
-  
-      const { token, user } = response.data;
-  
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(user));
-      setUser(user);
-  
+
+      localStorage.setItem("token", response.token);
+      localStorage.setItem("user", JSON.stringify(response.customer));
+      setUser(response.customer);
+
       console.log("Signup successful. Redirecting to dashboard...");
       navigate("/dashboard");
     } catch (error: any) {
-      console.error("Signup failed:", error?.response?.data || error.message);
+      console.error("Signup failed:", error.message);
       throw error;
+    } finally {
+      setLoading(false);
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    setUser(null);
-    navigate("/login");
+  /**
+   * Logout
+   */
+  const logout = async () => {
+    try {
+      await authService.logout();
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      setUser(null);
+      navigate("/auth/login");
+    }
   };
 
+  /**
+   * Social OAuth login methods
+   */
   const googleLogin = () => {
-    window.location.href = `${import.meta.env.VITE_API_URL}v1/google`;
+    window.location.href = authService.googleRedirect();
   };
 
-  const setUserFromToken = (userData: User) => {
-    setUser(userData);
+  const facebookLogin = () => {
+    window.location.href = authService.facebookRedirect();
   };
-  
-  
+
+  const xLogin = () => {
+    window.location.href = authService.xRedirect();
+  };
+
+  const linkedinLogin = () => {
+    window.location.href = authService.linkedinRedirect();
+  };
+
+  const tiktokLogin = () => {
+    window.location.href = authService.tiktokRedirect();
+  };
+
+  /**
+   * Set user from token (used in OAuth callbacks)
+   */
+  const setUserFromToken = (userData: AuthUser) => {
+    setUser(userData);
+    localStorage.setItem("user", JSON.stringify(userData));
+  };
+
+  /**
+   * Refresh user data from API
+   */
+  const refreshUser = async () => {
+    try {
+      const userData = await authService.getAuthUser();
+      setUser(userData);
+      localStorage.setItem("user", JSON.stringify(userData));
+    } catch (error) {
+      console.error('Failed to refresh user:', error);
+      // If refresh fails, clear auth state
+      setUser(null);
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -113,7 +178,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signup,
         logout,
         googleLogin,
-        setUserFromToken, 
+        facebookLogin,
+        xLogin,
+        linkedinLogin,
+        tiktokLogin,
+        setUserFromToken,
+        refreshUser,
       }}
     >
       {children}
@@ -121,7 +191,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   );
 };
 
-export const useAuth = () => {
+export const useAuthContext = () => {
   const context = useContext(AuthContext);
   if (!context) throw new Error("useAuth must be used within an AuthProvider");
   return context;

@@ -42,7 +42,7 @@ export default function SocialCallback() {
     // Make callback request to backend
     axios
       .post(
-        `${import.meta.env.VITE_API_URL}v1/social/${platform}/callback`,
+        `${import.meta.env.VITE_API_URL}v1/customerBackOffice/social/${platform}/callback`,
         { code, state },
         {
           headers: {

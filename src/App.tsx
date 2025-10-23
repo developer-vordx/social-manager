@@ -21,6 +21,10 @@ import { ForgotPassword } from './pages/auth/ForgotPassword';
 import { ResetPassword } from './pages/auth/ResetPassword';
 import { VerifyEmail } from './pages/auth/VerifyEmail';
 import GoogleCallback from './pages/GoogleCallback';
+import FacebookCallback from './pages/auth/FacebookCallback';
+import XCallback from './pages/auth/XCallback';
+import LinkedInCallback from './pages/auth/LinkedInCallback';
+import TikTokCallbackAuth from './pages/auth/TikTokCallback';
 import TikTokCallback from './pages/TikTokCallback';
 import SocialCallback from './pages/SocialCallback';
 
@@ -48,9 +52,16 @@ function App() {
           <Route path="reset-password" element={<ResetPassword />} />
           <Route path="verify-email" element={<VerifyEmail />} />
         </Route>
+        
+        {/* OAuth Callback Routes for Customer Authentication */}
         <Route path="callback" element={<GoogleCallback />} />
+        <Route path="/auth/callback/facebook" element={<FacebookCallback />} />
+        <Route path="/auth/callback/x" element={<XCallback />} />
+        <Route path="/auth/callback/linkedin" element={<LinkedInCallback />} />
+        <Route path="/auth/callback/tiktok" element={<TikTokCallbackAuth />} />
+        
+        {/* Social Media Platform Callbacks for Posting */}
         <Route path="/social/tiktok/callback" element={<TikTokCallback />} />
-        {/* Dynamic social media platform callbacks */}
         <Route path="/social/:platform/callback" element={<SocialCallback />} />
 
         {/* Protected Dashboard Routes */}

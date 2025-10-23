@@ -1,5 +1,4 @@
-import React, { useState } from 'react';
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
 import {
   Grid,
   Card,
@@ -9,252 +8,237 @@ import {
   Stack,
   Group,
   Textarea,
-  Select,
   Badge,
-  ActionIcon,
-  ThemeIcon,
   Paper,
   Tabs,
   FileInput,
   Image,
   Container,
   Modal,
-  DateTimePicker,
   Switch,
-  NumberInput,
   Divider,
   Alert,
   Progress,
-  Table,
   Checkbox,
-  Anchor,
-  List,
   SimpleGrid,
-  Center,
-  Loader,
+  MultiSelect,
+  TagsInput,
+  List,
+  ThemeIcon,
 } from '@mantine/core';
 import {
-  IconSparkles,
-  IconRefresh,
-  IconCopy,
-  IconBrandInstagram,
-  IconBrandTwitter,
-  IconBrandLinkedin,
-  IconBrandFacebook,
   IconUpload,
-  IconPalette,
   IconHash,
   IconCalendar,
   IconClock,
-  IconRobot,
-  IconFileSpreadsheet,
-  IconDownload,
-  IconTrash,
-  IconEdit,
-  IconEye,
-  IconTrendingUp,
-  IconUsers,
-  IconTarget,
-  IconBulb,
-  IconFileText,
   IconPhoto,
   IconVideo,
-  IconMusic,
-  IconGif,
-  IconSticker,
-  IconFilter,
-  IconAdjustments,
-  IconColorPicker,
-  IconTypography,
-  IconLayout,
-  IconTemplate,
-  IconBrush,
-  IconCrop,
-  IconRotate,
-  IconFlip,
-  IconShadow,
-  IconBorderRadius,
-  IconGradient,
-  IconPlus
+  IconX,
+  IconCheck,
+  IconAlertCircle,
+  IconBrandTiktok,
+  IconBrandInstagram,
+  IconBrandFacebook,
+  IconBrandYoutube,
+  IconBrandTwitter,
+  IconBrandLinkedin,
+  IconBrandPinterest,
+  IconBrandReddit,
+  IconSparkles,
+  IconBulb,
+  IconWand,
 } from '@tabler/icons-react';
 import { useDisclosure } from '@mantine/hooks';
-import { DateTimePicker as MantineDateTimePicker } from '@mantine/dates';
+import { DateTimePicker } from '@mantine/dates';
+import { useNavigate } from 'react-router-dom';
+import { notifications } from '@mantine/notifications';
+import postService, { CreatePostData } from '../services/postService';
+import socialService, { ConnectedAccount } from '../services/socialService';
 
-const platforms = [
-  { value: 'instagram', label: 'Instagram', icon: IconBrandInstagram, color: 'pink' },
-  { value: 'twitter', label: 'Twitter', icon: IconBrandTwitter, color: 'blue' },
-  { value: 'linkedin', label: 'LinkedIn', icon: IconBrandLinkedin, color: 'blue' },
-  { value: 'facebook', label: 'Facebook', icon: IconBrandFacebook, color: 'blue' },
-];
-
-const aiGeneratedCaptions = [
-  "Ready to take your social media game to the next level? 🚀 Our latest tips will help you create content that truly engages your audience! #SocialMediaTips #ContentCreation",
-  "Transform your social presence with these proven strategies! ✨ From content planning to audience engagement, we've got you covered. #MarketingTips #Growth",
-  "Creating content that converts starts with understanding your audience. Here's how to craft posts that drive real results! 💡 #DigitalMarketing #Success",
-  "Consistency is key in social media! Here's how to maintain a regular posting schedule that keeps your audience engaged. 📅 #ContentStrategy #SocialMedia",
-  "Behind every great brand is a story worth telling. What's yours? Share your journey and connect with your audience on a deeper level. 🌟 #Storytelling #Brand",
-];
-
-const optimalPostingTimes = {
-  instagram: { weekday: '11:00 AM - 1:00 PM', weekend: '10:00 AM - 12:00 PM' },
-  twitter: { weekday: '9:00 AM - 10:00 AM', weekend: '12:00 PM - 1:00 PM' },
-  linkedin: { weekday: '8:00 AM - 10:00 AM', weekend: 'Not recommended' },
-  facebook: { weekday: '1:00 PM - 3:00 PM', weekend: '12:00 PM - 2:00 PM' },
+// Platform icons mapping
+const platformIcons: Record<string, any> = {
+  tiktok: IconBrandTiktok,
+  instagram: IconBrandInstagram,
+  facebook: IconBrandFacebook,
+  youtube: IconBrandYoutube,
+  x: IconBrandTwitter,
+  linkedin: IconBrandLinkedin,
+  pinterest: IconBrandPinterest,
+  reddit: IconBrandReddit,
 };
 
-const csvTemplate = `platform,content,scheduled_time,hashtags,media_url
-instagram,"Check out our latest product launch! 🚀","2024-12-15 10:00:00","#ProductLaunch,#Innovation,#SocialMedia","https://example.com/image1.jpg"
-twitter,"Excited to share our company updates...","2024-12-15 14:00:00","#CompanyNews,#Updates","https://example.com/image2.jpg"
-linkedin,"Industry insights: The future of digital marketing","2024-12-16 09:00:00","#DigitalMarketing,#Industry,#Insights","https://example.com/image3.jpg"
-facebook,"Join us for our upcoming webinar","2024-12-16 16:00:00","#Webinar,#Education,#Marketing","https://example.com/image4.jpg"`;
-
-const designTemplates = [
-  { id: 1, name: 'Modern Minimal', category: 'Business', preview: 'https://images.pexels.com/photos/267350/pexels-photo-267350.jpeg?auto=compress&cs=tinysrgb&w=300' },
-  { id: 2, name: 'Vibrant Gradient', category: 'Creative', preview: 'https://images.pexels.com/photos/1591056/pexels-photo-1591056.jpeg?auto=compress&cs=tinysrgb&w=300' },
-  { id: 3, name: 'Professional Quote', category: 'Quote', preview: 'https://images.pexels.com/photos/1591061/pexels-photo-1591061.jpeg?auto=compress&cs=tinysrgb&w=300' },
-  { id: 4, name: 'Product Showcase', category: 'Product', preview: 'https://images.pexels.com/photos/1591062/pexels-photo-1591062.jpeg?auto=compress&cs=tinysrgb&w=300' },
-  { id: 5, name: 'Event Announcement', category: 'Event', preview: 'https://images.pexels.com/photos/1591063/pexels-photo-1591063.jpeg?auto=compress&cs=tinysrgb&w=300' },
-  { id: 6, name: 'Social Media Story', category: 'Story', preview: 'https://images.pexels.com/photos/1591064/pexels-photo-1591064.jpeg?auto=compress&cs=tinysrgb&w=300' },
-];
-
-const scheduledPosts = [
-  {
-    id: 1,
-    platform: 'instagram',
-    content: 'Check out our latest product launch! 🚀',
-    scheduledTime: new Date('2024-12-15T10:00:00'),
-    status: 'scheduled',
-    hashtags: ['#ProductLaunch', '#Innovation'],
-  },
-  {
-    id: 2,
-    platform: 'twitter',
-    content: 'Excited to share our company updates...',
-    scheduledTime: new Date('2024-12-15T14:00:00'),
-    status: 'scheduled',
-    hashtags: ['#CompanyNews', '#Updates'],
-  },
-];
-
 export function ContentCreator() {
-  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>(['instagram']);
-  const [hashtags, setHashtags] = useState<string[]>([]);
-  const [suggestedHashtags, setSuggestedHashtags] = useState<string[]>([]);
-  const [selectedHashtags, setSelectedHashtags] = useState<string[]>([]);
-  const [caption, setCaption] = useState('');
-  const [uploadedImage, setUploadedImage] = useState<File | null>(null);
-  const [activeTab, setActiveTab] = useState<string>('compose');
+  const navigate = useNavigate();
+  
+  // Form states
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
+  const [tags, setTags] = useState<string[]>([]);
+  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [scheduledTime, setScheduledTime] = useState<Date | null>(null);
   const [isScheduled, setIsScheduled] = useState(false);
-  const [autoOptimize, setAutoOptimize] = useState(true);
-  const [csvFile, setCsvFile] = useState<File | null>(null);
-  const [csvPosts, setCsvPosts] = useState<any[]>([]);
-  const [aiLoading, setAiLoading] = useState(false);
-  const [selectedTemplate, setSelectedTemplate] = useState<number | null>(null);
-  const [designModalOpened, { open: openDesignModal, close: closeDesignModal }] = useDisclosure(false);
-  const [scheduleModalOpened, { open: openScheduleModal, close: closeScheduleModal }] = useDisclosure(false);
-  const [csvModalOpened, { open: openCsvModal, close: closeCsvModal }] = useDisclosure(false);
-  const [file, setFile] = useState<File | null>(null);
+  
+  // UI states
   const [loading, setLoading] = useState(false);
-  const [captionText, setCaptionText] = useState<string | null>(null);
+  const [connectedAccounts, setConnectedAccounts] = useState<ConnectedAccount[]>([]);
+  const [availablePlatforms, setAvailablePlatforms] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState<string>('compose');
+  const [previewModalOpened, { open: openPreview, close: closePreview }] = useDisclosure(false);
+  
+  // AI states
+  const [aiSuggestions, setAiSuggestions] = useState<string[]>([]);
+  const [aiHashtags, setAiHashtags] = useState<string[]>([]);
+  const [aiLoading, setAiLoading] = useState(false);
 
-  const API = axios.create({
-    baseURL: import.meta.env.VITE_API_URL_PY,  
-  });
+  // Load connected social accounts and platforms
+  useEffect(() => {
+    let isMounted = true;
+    
+    const load = async () => {
+      if (isMounted) {
+        await Promise.all([
+          loadConnectedAccounts(),
+          loadAvailablePlatforms()
+        ]);
+      }
+    };
+    
+    load();
+    
+    return () => {
+      isMounted = false;
+    };
+  }, []); // Empty dependency array - only load once
 
-  const handleUpload = async () => {
-    if (!file) return;
-
-    setLoading(true);
-    setCaptionText(null);
-
+  const loadAvailablePlatforms = async () => {
     try {
-      const formData = new FormData();
-      formData.append("image", file);
+      const platforms = await socialService.getAllPlatforms();
+      setAvailablePlatforms(platforms);
+    } catch (error) {
+      console.error('Failed to load platforms:', error);
+    }
+  };
 
-      const res = await axios.post("http://127.0.0.1:8002/caption", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
+  const loadConnectedAccounts = async () => {
+    try {
+      const accounts = await socialService.getConnectedAccounts();
+      setConnectedAccounts(Array.isArray(accounts) ? accounts : []);
+    } catch (error) {
+      console.error('Failed to load connected accounts:', error);
+      setConnectedAccounts([]);
+    }
+  };
+
+  const handleFileUpload = (files: File | File[] | null) => {
+    if (!files) {
+      setUploadedFiles([]);
+      return;
+    }
+    
+    const fileArray = Array.isArray(files) ? files : [files];
+    setUploadedFiles(fileArray);
+  };
+
+  const handleRemoveFile = (index: number) => {
+    setUploadedFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleSubmit = async (action: 'draft' | 'publish') => {
+    try {
+      setLoading(true);
+
+      if (!title.trim()) {
+        notifications.show({
+          title: 'Validation Error',
+          message: 'Please enter a title for your post',
+          color: 'red',
+        });
+        return;
+      }
+
+      if (action === 'publish' && selectedPlatforms.length === 0) {
+        notifications.show({
+          title: 'Validation Error',
+          message: 'Please select at least one platform to publish',
+          color: 'red',
+        });
+        return;
+      }
+
+      const postData: CreatePostData = {
+        title,
+        description,
+        tags,
+        target_platforms: selectedPlatforms,
+        files: uploadedFiles,
+        scheduled_at: isScheduled && scheduledTime ? scheduledTime.toISOString() : undefined,
+      };
+
+      const result = await postService.createPost(postData);
+
+      notifications.show({
+        title: 'Success',
+        message: result.message || 'Post created successfully',
+        color: 'green',
+        icon: <IconCheck size={16} />,
       });
-      setCaptionText(res.data.caption); // API gives { caption: "..." }
-    } catch (err) {
-      console.error(err);
-      setCaptionText("Error generating caption");
+
+      // If publishing immediately
+      if (action === 'publish') {
+        try {
+          const publishResult = await postService.publishPost(result.post.id, {
+            platforms: selectedPlatforms,
+          });
+
+          const successfulPlatforms = Object.entries(publishResult.results)
+            .filter(([_, result]) => result.success)
+            .map(([platform]) => platform);
+
+          notifications.show({
+            title: 'Publishing Complete',
+            message: `Successfully published to ${successfulPlatforms.length} platform(s)`,
+            color: 'green',
+          });
+        } catch (publishError: any) {
+          notifications.show({
+            title: 'Publishing Failed',
+            message: publishError.message,
+            color: 'red',
+          });
+        }
+      }
+
+      // Reset form
+      setTitle('');
+      setDescription('');
+      setSelectedPlatforms([]);
+      setTags([]);
+      setUploadedFiles([]);
+      setScheduledTime(null);
+      setIsScheduled(false);
+
+      // Navigate to posts page
+      setTimeout(() => navigate('/dashboard/posts'), 1000);
+
+    } catch (error: any) {
+      notifications.show({
+        title: 'Error',
+        message: error.message || 'Failed to create post',
+        color: 'red',
+        icon: <IconAlertCircle size={16} />,
+      });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleGenerateCaption = async () => {
-    try {
-      setAiLoading(true);
-      const response = await API.post("generate-post", {
-        text: caption, 
-      });
-      setCaption(response.data.post || "");
-      setSuggestedHashtags(response.data.hashtags || []);
-    } catch (error) {
-      console.error("Error generating caption:", error);
-    } finally {
-      setAiLoading(false);
-    }
-  };
-
-  const handleHashtagClick = (hashtag: string) => {
-    if (selectedHashtags.includes(hashtag)) {
-      setSelectedHashtags(selectedHashtags.filter(h => h !== hashtag));
-    } else {
-      setSelectedHashtags([...selectedHashtags, hashtag]);
-    }
-  };
-
-  const handlePlatformToggle = (platform: string) => {
-    if (selectedPlatforms.includes(platform)) {
-      setSelectedPlatforms(selectedPlatforms.filter(p => p !== platform));
-    } else {
-      setSelectedPlatforms([...selectedPlatforms, platform]);
-    }
-  };
-
-  const handleCsvUpload = (file: File | null) => {
-    if (!file) return;
-    setCsvFile(file);
-    
-    // Parse CSV file (simplified for demo)
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const text = e.target?.result as string;
-      const lines = text.split('\n');
-      const headers = lines[0].split(',');
-      const posts = lines.slice(1).filter(line => line.trim()).map((line, index) => {
-        const values = line.split(',');
-        return {
-          id: index + 1,
-          platform: values[0]?.replace(/"/g, ''),
-          content: values[1]?.replace(/"/g, ''),
-          scheduledTime: new Date(values[2]?.replace(/"/g, '')),
-          hashtags: values[3]?.replace(/"/g, '').split(','),
-          mediaUrl: values[4]?.replace(/"/g, ''),
-          status: 'pending',
-        };
-      });
-      setCsvPosts(posts);
-    };
-    reader.readAsText(file);
-  };
-
-  const downloadCsvTemplate = () => {
-    const blob = new Blob([csvTemplate], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'social_media_posts_template.csv';
-    a.click();
-    window.URL.revokeObjectURL(url);
-  };
-
-  const getOptimalTime = (platform: string) => {
-    const times = optimalPostingTimes[platform as keyof typeof optimalPostingTimes];
-    return times ? times.weekday : 'Not available';
+  const getConnectedPlatforms = () => {
+    if (!Array.isArray(connectedAccounts)) return [];
+    return connectedAccounts.map(account => ({
+      value: account.socialAccount?.slug || '',
+      label: account.socialAccount?.name || '',
+    }));
   };
 
   return (
@@ -264,32 +248,21 @@ export function ContentCreator() {
           <div>
             <Title order={1}>Create Content</Title>
             <Text c="dimmed" mt={4}>
-              Create engaging content with AI assistance, schedule posts, and manage your content pipeline
+              Create and publish content across all your connected social media platforms
             </Text>
           </div>
-          <Group>
-            <Button variant="light" leftSection={<IconFileSpreadsheet size={16} />} onClick={openCsvModal}>
-              Bulk Upload
-            </Button>
-            <Button leftSection={<IconCalendar size={16} />} onClick={openScheduleModal}>
-              Schedule Manager
-            </Button>
-          </Group>
         </Group>
 
         <Tabs value={activeTab} onChange={setActiveTab}>
           <Tabs.List>
-            <Tabs.Tab value="compose" leftSection={<IconSparkles size={14} />}>
+            <Tabs.Tab value="compose">
               Compose
             </Tabs.Tab>
-            <Tabs.Tab value="design" leftSection={<IconPalette size={14} />}>
-              Visual Editor
+            <Tabs.Tab value="ai-assistant" leftSection={<IconSparkles size={14} />}>
+              AI Assistant
             </Tabs.Tab>
             <Tabs.Tab value="schedule" leftSection={<IconClock size={14} />}>
-              Advanced Scheduling
-            </Tabs.Tab>
-            <Tabs.Tab value="ai-assistant" leftSection={<IconRobot size={14} />}>
-              AI Assistant
+              Scheduling
             </Tabs.Tab>
           </Tabs.List>
 
@@ -298,151 +271,153 @@ export function ContentCreator() {
               <Grid.Col span={{ base: 12, md: 8 }}>
                 <Card shadow="sm" padding="xl" radius="md" withBorder>
                   <Stack gap="lg">
+                    {/* Platform Selection */}
                     <div>
-                      <Text fw={500} mb="sm">Select Platforms:</Text>
+                      <Text fw={500} mb="sm">Select Platforms *</Text>
+                      {!Array.isArray(connectedAccounts) || connectedAccounts.length === 0 ? (
+                        <Alert color="blue" variant="light">
+                          <Text size="sm">
+                            You haven't connected any social media accounts yet.{' '}
+                            <Button
+                              variant="subtle"
+                              size="xs"
+                              onClick={() => navigate('/dashboard/social-connections')}
+                            >
+                              Connect now
+                            </Button>
+                          </Text>
+                        </Alert>
+                      ) : (
                       <Group gap="xs">
-                        {platforms.map((platform) => (
-                          <ActionIcon
-                            key={platform.value}
-                            variant={selectedPlatforms.includes(platform.value) ? 'filled' : 'light'}
-                            color={platform.color}
-                            size="lg"
-                            onClick={() => handlePlatformToggle(platform.value)}
-                          >
-                            <platform.icon size={18} />
-                          </ActionIcon>
-                        ))}
+                          {Array.isArray(connectedAccounts) && connectedAccounts.map((account) => {
+                            const platform = account.socialAccount?.slug || '';
+                            const PlatformIcon = platformIcons[platform] || IconPhoto;
+                            const isSelected = selectedPlatforms.includes(platform);
+                            
+                            return (
+                              <Paper
+                                key={account.id}
+                                p="sm"
+                                withBorder
+                                style={{
+                                  cursor: 'pointer',
+                                  border: isSelected ? '2px solid #228be6' : undefined,
+                                  background: isSelected ? '#e7f5ff' : undefined,
+                                }}
+                                onClick={() => {
+                                  if (isSelected) {
+                                    setSelectedPlatforms(prev => prev.filter(p => p !== platform));
+                                  } else {
+                                    setSelectedPlatforms(prev => [...prev, platform]);
+                                  }
+                                }}
+                              >
+                                <Stack gap="xs" align="center">
+                                  <PlatformIcon size={24} />
+                                  <Text size="xs">{account.socialAccount?.name}</Text>
+                                  {isSelected && <IconCheck size={14} color="blue" />}
+                                </Stack>
+                              </Paper>
+                            );
+                          })}
                       </Group>
+                      )}
                     </div>
                     
+                    {/* Title */}
+                    <Textarea
+                      label="Title *"
+                      placeholder="Give your post a catchy title..."
+                      minRows={2}
+                      value={title}
+                      onChange={(e) => setTitle(e.currentTarget.value)}
+                      error={title.length > 150 ? 'Title too long (max 150 characters)' : null}
+                    />
+
+                    {/* Description */}
                     <div>
                       <Group justify="space-between" mb="sm">
-                        <Text fw={500}>Caption</Text>
+                        <Text fw={500}>Description</Text>
                         <Group gap="xs">
                           <Button
-                            variant="light"
                             size="xs"
+                            variant="light"
                             leftSection={<IconSparkles size={14} />}
-                            onClick={handleGenerateCaption}
-                            loading={aiLoading}
-                          >
-                            AI Generate
-                          </Button>
-                          <Button
-                            variant="light"
-                            size="xs"
-                            leftSection={<IconRefresh size={14} />}
                             onClick={() => {
-                              setCaption("");
-                              setSuggestedHashtags([]);
+                              notifications.show({
+                                title: 'AI Feature',
+                                message: 'AI content generation will be available soon!',
+                                color: 'blue',
+                                icon: <IconSparkles size={16} />,
+                              });
                             }}
                           >
-                            Clear
+                            Generate with AI
                           </Button>
+                          <Text size="xs" c="dimmed">
+                            {description.length}/2200 characters
+                          </Text>
+                          <Progress value={(description.length / 2200) * 100} size="xs" w={100} />
                         </Group>
                       </Group>
 
                       <Textarea
                         placeholder="Write your caption here..."
                         minRows={6}
-                        value={caption}
-                        onChange={(e) => setCaption(e.currentTarget.value)}
+                        value={description}
+                        onChange={(e) => setDescription(e.currentTarget.value)}
+                        error={description.length > 2200 ? 'Description too long' : null}
                       />
-
-                      <Group justify="space-between" mt="xs">
-                        <Text size="xs" c="dimmed">
-                          {caption.length}/2200 characters
-                        </Text>
-                        <Progress value={(caption.length / 2200) * 100} size="xs" w={100} />
-                      </Group>
-
-                      {hashtags.length > 0 && (
-                        <div className="mt-3">
-                          <Text fw={500} mb="xs">Hashtags</Text>
-                          <Group gap="xs">
-                            {hashtags.map((tag, i) => (
-                              <Text key={i} size="sm" c="blue">
-                                {tag}
-                              </Text>
-                            ))}
-                          </Group>
                         </div>
-                      )}
-                    </div>
+
+                    {/* Tags/Hashtags */}
                     <div>
-                      <Group justify="space-between" mb="sm">
-                        <Text fw={500}>Hashtags</Text>
-                        <Text size="xs" c="dimmed">
-                          {selectedHashtags.length}/30 selected
+                      <Group justify="space-between" mb="xs">
+                        <Text component="label" size="sm" fw={500}>
+                          Tags/Hashtags
                         </Text>
-                      </Group>
-                      <Group gap="xs" mb="sm">
-                        {suggestedHashtags.map((hashtag) => (
-                          <Badge
-                            key={hashtag}
-                            variant={selectedHashtags.includes(hashtag) ? 'filled' : 'light'}
-                            style={{ cursor: 'pointer' }}
-                            onClick={() => handleHashtagClick(hashtag)}
-                          >
-                            {hashtag}
-                          </Badge>
-                        ))}
-                      </Group>
-                      <Button variant="subtle" size="xs" leftSection={<IconSparkles size={12} />}>
-                        Generate AI Hashtags
+                        <Button
+                          size="xs"
+                          variant="light"
+                          leftSection={<IconWand size={14} />}
+                          onClick={() => {
+                            notifications.show({
+                              title: 'AI Feature',
+                              message: 'AI hashtag suggestions will be available soon!',
+                              color: 'blue',
+                              icon: <IconSparkles size={16} />,
+                            });
+                          }}
+                        >
+                          AI Suggestions
                       </Button>
+                      </Group>
+                      <TagsInput
+                        placeholder="Enter tag and press Enter"
+                        value={tags}
+                        onChange={setTags}
+                        leftSection={<IconHash size={16} />}
+                        description={`${tags.length}/30 tags`}
+                        error={tags.length > 30 ? 'Maximum 30 tags allowed' : null}
+                      />
                     </div>
 
                     <Divider />
 
-                    <div>
-                      <Group justify="space-between" mb="sm">
-                        <Text fw={500}>Scheduling Options</Text>
-                        <Switch
-                          label="Schedule for later"
-                          checked={isScheduled}
-                          onChange={(e) => setIsScheduled(e.currentTarget.checked)}
-                        />
-                      </Group>
-                      
-                      {isScheduled && (
-                        <Stack gap="md">
-                          <MantineDateTimePicker
-                            label="Schedule Date & Time"
-                            placeholder="Select date and time"
-                            value={scheduledTime}
-                            onChange={setScheduledTime}
-                            minDate={new Date()}
-                          />
-                          <Switch
-                            label="Auto-optimize posting times"
-                            description="Automatically adjust times for optimal engagement"
-                            checked={autoOptimize}
-                            onChange={(e) => setAutoOptimize(e.currentTarget.checked)}
-                          />
-                          {autoOptimize && (
-                            <Alert color="blue" variant="light">
-                              <Text size="sm">
-                                <strong>Optimal times for selected platforms:</strong>
-                                <br />
-                                {selectedPlatforms.map(platform => (
-                                  <span key={platform}>
-                                    {platforms.find(p => p.value === platform)?.label}: {getOptimalTime(platform)}
-                                    <br />
-                                  </span>
-                                ))}
-                              </Text>
-                            </Alert>
-                          )}
-                        </Stack>
-                      )}
-                    </div>
-
+                    {/* Action Buttons */}
                     <Group justify="flex-end">
-                      <Button variant="light">
+                      <Button
+                        variant="light"
+                        onClick={() => handleSubmit('draft')}
+                        disabled={loading || !title.trim() || selectedPlatforms.length === 0}
+                      >
                         Save as Draft
                       </Button>
-                      <Button>
+                      <Button
+                        onClick={() => handleSubmit('publish')}
+                        loading={loading}
+                        disabled={!title.trim() || selectedPlatforms.length === 0}
+                      >
                         {isScheduled ? 'Schedule Post' : 'Publish Now'}
                       </Button>
                     </Group>
@@ -452,6 +427,7 @@ export function ContentCreator() {
 
               <Grid.Col span={{ base: 12, md: 4 }}>
                 <Stack>
+                  {/* Media Upload */}
                   <Card shadow="sm" padding="lg" radius="md" withBorder>
                     <Title order={4} mb="md">
                       Media Upload
@@ -460,88 +436,80 @@ export function ContentCreator() {
                       placeholder="Upload image or video"
                       leftSection={<IconUpload size={14} />}
                       accept="image/*,video/*"
-                      value={uploadedImage}
-                      onChange={setUploadedImage}
+                      multiple
+                      onChange={handleFileUpload}
+                      description="You can upload multiple files"
                     />
-                    {uploadedImage && (
-                      <Paper mt="md" p="md" withBorder>
-                        <Text size="sm" fw={500} mb="xs">
-                          Preview:
+                    
+                    {uploadedFiles.length > 0 && (
+                      <Stack mt="md" gap="xs">
+                        {uploadedFiles.map((file, index) => (
+                          <Paper key={index} p="sm" withBorder>
+                            <Group justify="space-between">
+                              <Group gap="xs">
+                                {file.type.startsWith('image/') ? (
+                                  <IconPhoto size={16} />
+                                ) : (
+                                  <IconVideo size={16} />
+                                )}
+                                <Text size="sm" lineClamp={1}>
+                                  {file.name}
                         </Text>
+                              </Group>
+                              <Button
+                                variant="subtle"
+                                color="red"
+                                size="xs"
+                                onClick={() => handleRemoveFile(index)}
+                              >
+                                <IconX size={14} />
+                              </Button>
+                            </Group>
+                            {file.type.startsWith('image/') && (
                         <Image
-                          src={URL.createObjectURL(uploadedImage)}
+                                src={URL.createObjectURL(file)}
                           alt="Preview"
                           radius="sm"
-                          h={120}
+                                h={80}
                           fit="cover"
+                                mt="xs"
                         />
-                      </Paper>
-                    )}
-                    <Button variant="light" fullWidth mt="md" onClick={openDesignModal}>
-                      Open Visual Editor
-                    </Button>
-                  </Card>
-
-                  <Card shadow="sm" padding="lg" radius="md" withBorder>
-                    <Title order={4} mb="md">
-                      AI Content Suggestions
-                    </Title>
-                    <Stack gap="sm">
-                      {aiGeneratedCaptions.slice(0, 2).map((suggestion, index) => (
-                        <Paper key={index} p="sm" withBorder>
-                          <Text size="sm" lineClamp={3}>
-                            {suggestion}
-                          </Text>
-                          <Group justify="flex-end" mt="xs">
-                            <ActionIcon
-                              size="sm"
-                              variant="light"
-                              onClick={() => setCaption(suggestion)}
-                            >
-                              <IconCopy size={12} />
-                            </ActionIcon>
-                          </Group>
+                            )}
                         </Paper>
                       ))}
-                      <Button variant="light" size="xs" fullWidth>
-                        Generate More Suggestions
-                      </Button>
                     </Stack>
+                    )}
                   </Card>
 
+                  {/* Preview */}
                   <Card shadow="sm" padding="lg" radius="md" withBorder>
                     <Group justify="space-between" mb="md">
                       <Title order={4}>Preview</Title>
-                      {selectedPlatforms.length > 0 && (
-                        <Group gap="xs">
-                          {selectedPlatforms.map(platform => {
-                            const platformData = platforms.find(p => p.value === platform);
-                            return platformData ? (
-                              <ThemeIcon key={platform} size="sm" variant="light" color={platformData.color}>
-                                <platformData.icon size={14} />
-                              </ThemeIcon>
-                            ) : null;
-                          })}
-                        </Group>
-                      )}
+                      <Badge size="sm" variant="light">
+                        {selectedPlatforms.length} platform{selectedPlatforms.length !== 1 ? 's' : ''}
+                      </Badge>
                     </Group>
                     <Paper p="md" withBorder>
                       <Stack gap="xs">
-                        <Group gap="xs">
                           <Text size="sm" fw={500}>
-                            Your Brand
+                          {title || 'Post title'}
                           </Text>
-                          <Badge size="xs" variant="light">
-                            {selectedPlatforms.length} platform{selectedPlatforms.length !== 1 ? 's' : ''}
-                          </Badge>
-                        </Group>
                         <Text size="sm">
-                          {caption || 'Your caption will appear here...'}
+                          {description || 'Your description will appear here...'}
                         </Text>
-                        {selectedHashtags.length > 0 && (
-                          <Text size="xs" c="blue">
-                            {selectedHashtags.join(' ')}
+                        {tags.length > 0 && (
+                          <Group gap={4}>
+                            {tags.slice(0, 5).map((tag, index) => (
+                              <Text key={index} size="xs" c="blue">
+                                #{tag.replace(/^#/, '')}
+                              </Text>
+                            ))}
+                            {tags.length > 5 && (
+                              <Text size="xs" c="dimmed">
+                                +{tags.length - 5} more
                           </Text>
+                            )}
+                          </Group>
                         )}
                         {isScheduled && scheduledTime && (
                           <Text size="xs" c="dimmed">
@@ -551,572 +519,320 @@ export function ContentCreator() {
                       </Stack>
                     </Paper>
                   </Card>
+
+                  {/* Quick Stats */}
+                  {Array.isArray(connectedAccounts) && connectedAccounts.length > 0 && (
+                    <Card shadow="sm" padding="lg" radius="md" withBorder>
+                      <Title order={4} mb="md">
+                        Connected Accounts
+                    </Title>
+                      <Stack gap="xs">
+                        {Array.isArray(connectedAccounts) && connectedAccounts.slice(0, 3).map((account) => (
+                          <Group key={account.id} gap="xs">
+                            <IconCheck size={14} color="green" />
+                            <Text size="sm">{account.socialAccount?.name}</Text>
+                            <Text size="xs" c="dimmed">
+                              @{account.username}
+                    </Text>
+                </Group>
+                        ))}
+                        {Array.isArray(connectedAccounts) && connectedAccounts.length > 3 && (
+                          <Text size="xs" c="dimmed">
+                            +{connectedAccounts.length - 3} more accounts
+                          </Text>
+                        )}
+              </Stack>
+            </Card>
+                  )}
                 </Stack>
               </Grid.Col>
             </Grid>
           </Tabs.Panel>
 
-          <Tabs.Panel value="design" pt="xl">
+          <Tabs.Panel value="ai-assistant" pt="xl">
+            <Grid>
+              <Grid.Col span={{ base: 12, md: 8 }}>
             <Card shadow="sm" padding="xl" radius="md" withBorder>
               <Stack gap="xl">
-                <Group justify="space-between">
                   <div>
                     <Title order={3} mb="sm">
-                      Visual Content Editor
+                        AI Content Assistant
                     </Title>
                     <Text c="dimmed">
-                      Create stunning visuals with our drag-and-drop editor, templates, and AI-powered design suggestions.
+                        Let AI help you create engaging content for your audience
                     </Text>
                   </div>
-                  <Badge size="lg" color="blue" variant="light">
-                    Now Available!
-                  </Badge>
-                </Group>
 
-                <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">
-                  <div>
-                    <Title order={4} mb="md">Design Tools</Title>
-                    <SimpleGrid cols={2} spacing="md">
-                      <Paper p="md" withBorder style={{ textAlign: 'center' }}>
-                        <ThemeIcon size="xl" variant="light" color="blue" mx="auto" mb="sm">
-                          <IconTemplate size={24} />
-                        </ThemeIcon>
-                        <Text size="sm" fw={500}>Templates</Text>
-                        <Text size="xs" c="dimmed">Pre-designed layouts</Text>
-                      </Paper>
-                      <Paper p="md" withBorder style={{ textAlign: 'center' }}>
-                        <ThemeIcon size="xl" variant="light" color="green" mx="auto" mb="sm">
-                          <IconTypography size={24} />
-                        </ThemeIcon>
-                        <Text size="sm" fw={500}>Typography</Text>
-                        <Text size="xs" c="dimmed">Custom fonts & styles</Text>
-                      </Paper>
-                      <Paper p="md" withBorder style={{ textAlign: 'center' }}>
-                        <ThemeIcon size="xl" variant="light" color="orange" mx="auto" mb="sm">
-                          <IconColorPicker size={24} />
-                        </ThemeIcon>
-                        <Text size="sm" fw={500}>Colors</Text>
-                        <Text size="xs" c="dimmed">Brand color palettes</Text>
-                      </Paper>
-                      <Paper p="md" withBorder style={{ textAlign: 'center' }}>
-                        <ThemeIcon size="xl" variant="light" color="violet" mx="auto" mb="sm">
-                          <IconFilter size={24} />
-                        </ThemeIcon>
-                        <Text size="sm" fw={500}>Effects</Text>
-                        <Text size="xs" c="dimmed">Filters & animations</Text>
-                      </Paper>
-                    </SimpleGrid>
-                  </div>
+                    <Alert color="blue" variant="light" icon={<IconSparkles size={16} />}>
+                      <Text size="sm" fw={500} mb="xs">
+                        AI Features Coming Soon!
+                    </Text>
+                      <Text size="sm">
+                        We're working on bringing you powerful AI tools including:
+                    </Text>
+                      <List size="sm" mt="xs">
+                        <List.Item>✨ AI Content Generation - Create engaging posts in seconds</List.Item>
+                        <List.Item>🎯 Smart Hashtag Suggestions - Get trending and relevant hashtags</List.Item>
+                        <List.Item>📝 Caption Variations - Generate multiple caption options</List.Item>
+                        <List.Item>🔄 Content Repurposing - Adapt content for different platforms</List.Item>
+                        <List.Item>🎨 Tone & Style Adjustment - Match your brand voice</List.Item>
+                    </List>
+                    </Alert>
 
-                  <div>
-                    <Title order={4} mb="md">Quick Templates</Title>
-                    <SimpleGrid cols={2} spacing="sm">
-                      {designTemplates.slice(0, 4).map((template) => (
-                        <Paper
-                          key={template.id}
-                          p="xs"
-                          withBorder
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => setSelectedTemplate(template.id)}
-                        >
-                          <Image
-                            src={template.preview}
-                            alt={template.name}
-                            radius="sm"
-                            h={80}
-                            fit="cover"
-                          />
-                          <Text size="xs" fw={500} mt="xs">
-                            {template.name}
-                          </Text>
-                          <Text size="xs" c="dimmed">
-                            {template.category}
-                          </Text>
-                        </Paper>
-                      ))}
-                    </SimpleGrid>
-                  </div>
-                </SimpleGrid>
+                    <Divider label="Try AI Features (Demo)" />
 
-                <Group justify="center">
-                  <Button size="lg" leftSection={<IconBrush size={20} />}>
-                    Launch Visual Editor
+                    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+                      <Card shadow="sm" padding="lg" withBorder>
+                        <Stack gap="md">
+                              <Group gap="xs">
+                            <ThemeIcon variant="light" size="lg" color="violet">
+                              <IconSparkles size={20} />
+                                  </ThemeIcon>
+                            <div>
+                              <Text fw={500}>AI Caption Writer</Text>
+                              <Text size="xs" c="dimmed">Generate engaging captions</Text>
+                            </div>
+                              </Group>
+                              <Text size="sm">
+                            Describe your post and let AI create compelling captions optimized for each platform.
+                              </Text>
+                          <Button
+                            variant="light"
+                            fullWidth
+                            leftSection={<IconSparkles size={14} />}
+                            onClick={() => {
+                              notifications.show({
+                                title: 'Coming Soon',
+                                message: 'AI Caption Writer will be available in the next update!',
+                                color: 'blue',
+                              });
+                            }}
+                          >
+                            Generate Caption
                   </Button>
-                  <Button variant="light" size="lg">
-                    Browse All Templates
-                  </Button>
-                </Group>
               </Stack>
             </Card>
+
+                      <Card shadow="sm" padding="lg" withBorder>
+                        <Stack gap="md">
+                          <Group gap="xs">
+                            <ThemeIcon variant="light" size="lg" color="blue">
+                              <IconHash size={20} />
+                            </ThemeIcon>
+                  <div>
+                              <Text fw={500}>Hashtag Generator</Text>
+                              <Text size="xs" c="dimmed">Find trending hashtags</Text>
+                  </div>
+      </Group>
+                          <Text size="sm">
+                            Get AI-powered hashtag suggestions based on your content and target audience.
+        </Text>
+                          <Button
+                            variant="light"
+                            fullWidth
+                            leftSection={<IconHash size={14} />}
+                            onClick={() => {
+                              notifications.show({
+                                title: 'Coming Soon',
+                                message: 'AI Hashtag Generator will be available in the next update!',
+                                color: 'blue',
+                              });
+                            }}
+                          >
+                            Suggest Hashtags
+                          </Button>
+                        </Stack>
+                      </Card>
+
+                      <Card shadow="sm" padding="lg" withBorder>
+                  <Stack gap="md">
+                          <Group gap="xs">
+                            <ThemeIcon variant="light" size="lg" color="green">
+                          <IconBulb size={20} />
+                        </ThemeIcon>
+                            <div>
+                              <Text fw={500}>Content Ideas</Text>
+                              <Text size="xs" c="dimmed">Never run out of ideas</Text>
+                            </div>
+                      </Group>
+                          <Text size="sm">
+                            Get creative content ideas tailored to your niche and audience preferences.
+                      </Text>
+                          <Button
+                            variant="light"
+                            fullWidth
+                            leftSection={<IconBulb size={14} />}
+                            onClick={() => {
+                              notifications.show({
+                                title: 'Coming Soon',
+                                message: 'AI Content Ideas will be available in the next update!',
+                                color: 'blue',
+                              });
+                            }}
+                          >
+                            Get Ideas
+                      </Button>
+                        </Stack>
+                      </Card>
+
+                      <Card shadow="sm" padding="lg" withBorder>
+                        <Stack gap="md">
+                          <Group gap="xs">
+                            <ThemeIcon variant="light" size="lg" color="orange">
+                              <IconWand size={20} />
+                        </ThemeIcon>
+                            <div>
+                              <Text fw={500}>Content Optimizer</Text>
+                              <Text size="xs" c="dimmed">Improve your posts</Text>
+                            </div>
+                      </Group>
+                          <Text size="sm">
+                            Optimize your content for better engagement with AI-powered suggestions.
+                      </Text>
+                          <Button
+                            variant="light"
+                            fullWidth
+                            leftSection={<IconWand size={14} />}
+                            onClick={() => {
+                              notifications.show({
+                                title: 'Coming Soon',
+                                message: 'Content Optimizer will be available in the next update!',
+                                color: 'blue',
+                              });
+                            }}
+                          >
+                            Optimize Content
+                      </Button>
+                        </Stack>
+                      </Card>
+                    </SimpleGrid>
+
+                    <Divider />
+
+                    <Group justify="flex-end">
+                      <Button variant="light" onClick={() => setActiveTab('compose')}>
+                        Back to Compose
+                      </Button>
+                    </Group>
+                  </Stack>
+                </Card>
+              </Grid.Col>
+
+              <Grid.Col span={{ base: 12, md: 4 }}>
+                <Card shadow="sm" padding="lg" radius="md" withBorder>
+                  <Stack gap="md">
+                    <div>
+                      <Title order={4} mb="xs">
+                        AI Writing Tips
+                      </Title>
+                      <Text size="sm" c="dimmed">
+                        Pro tips for better AI-generated content
+                      </Text>
+                    </div>
+
+                    <Divider />
+
+                      <Stack gap="sm">
+                      <Paper p="md" withBorder>
+                        <Text size="sm" fw={500} mb="xs">
+                          💡 Be Specific
+                            </Text>
+                        <Text size="xs" c="dimmed">
+                          The more details you provide, the better AI can tailor content to your needs
+                        </Text>
+                          </Paper>
+
+                      <Paper p="md" withBorder>
+                        <Text size="sm" fw={500} mb="xs">
+                          🎯 Define Your Audience
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          Tell AI about your target audience for more relevant content
+                        </Text>
+                    </Paper>
+
+                      <Paper p="md" withBorder>
+                        <Text size="sm" fw={500} mb="xs">
+                          ✏️ Review & Edit
+                      </Text>
+                        <Text size="xs" c="dimmed">
+                          Always review AI suggestions and add your personal touch
+                        </Text>
+                      </Paper>
+
+                      <Paper p="md" withBorder>
+                        <Text size="sm" fw={500} mb="xs">
+                          🔄 Iterate
+                        </Text>
+                        <Text size="xs" c="dimmed">
+                          Generate multiple variations and pick the best one
+                        </Text>
+                    </Paper>
+                  </Stack>
+              </Stack>
+            </Card>
+              </Grid.Col>
+            </Grid>
           </Tabs.Panel>
 
           <Tabs.Panel value="schedule" pt="xl">
             <Card shadow="sm" padding="xl" radius="md" withBorder>
               <Stack gap="xl">
-                <Group justify="space-between">
                   <div>
                     <Title order={3} mb="sm">
                       Advanced Scheduling
                     </Title>
                     <Text c="dimmed">
-                      Schedule your posts across multiple platforms with optimal timing suggestions and automation features.
-                    </Text>
-                  </div>
-                  <Badge size="lg" color="green" variant="light">
-                    Fully Featured!
-                  </Badge>
-                </Group>
-
-                <SimpleGrid cols={{ base: 1, md: 3 }} spacing="xl">
-                  <Paper p="lg" withBorder>
-                    <ThemeIcon size="xl" variant="light" color="blue" mb="md">
-                      <IconTrendingUp size={24} />
-                    </ThemeIcon>
-                    <Title order={5} mb="sm">Optimal Timing</Title>
-                    <Text size="sm" c="dimmed" mb="md">
-                      AI analyzes your audience engagement patterns to suggest the best posting times.
-                    </Text>
-                    <List spacing="xs" size="sm">
-                      <List.Item>Audience activity analysis</List.Item>
-                      <List.Item>Platform-specific optimization</List.Item>
-                      <List.Item>Time zone adjustments</List.Item>
-                    </List>
-                  </Paper>
-
-                  <Paper p="lg" withBorder>
-                    <ThemeIcon size="xl" variant="light" color="green" mb="md">
-                      <IconUsers size={24} />
-                    </ThemeIcon>
-                    <Title order={5} mb="sm">Audience Insights</Title>
-                    <Text size="sm" c="dimmed" mb="md">
-                      Understand when your audience is most active and engaged.
-                    </Text>
-                    <List spacing="xs" size="sm">
-                      <List.Item>Peak activity hours</List.Item>
-                      <List.Item>Engagement rate tracking</List.Item>
-                      <List.Item>Demographic analysis</List.Item>
-                    </List>
-                  </Paper>
-
-                  <Paper p="lg" withBorder>
-                    <ThemeIcon size="xl" variant="light" color="orange" mb="md">
-                      <IconTarget size={24} />
-                    </ThemeIcon>
-                    <Title order={5} mb="sm">Smart Automation</Title>
-                    <Text size="sm" c="dimmed" mb="md">
-                      Set up automated posting schedules and content recycling.
-                    </Text>
-                    <List spacing="xs" size="sm">
-                      <List.Item>Recurring post schedules</List.Item>
-                      <List.Item>Content queue management</List.Item>
-                      <List.Item>Auto-reposting</List.Item>
-                    </List>
-                  </Paper>
-                </SimpleGrid>
-
-                <div>
-                  <Title order={4} mb="md">Scheduled Posts Queue</Title>
-                  <Table>
-                    <Table.Thead>
-                      <Table.Tr>
-                        <Table.Th>Platform</Table.Th>
-                        <Table.Th>Content</Table.Th>
-                        <Table.Th>Scheduled Time</Table.Th>
-                        <Table.Th>Status</Table.Th>
-                        <Table.Th>Actions</Table.Th>
-                      </Table.Tr>
-                    </Table.Thead>
-                    <Table.Tbody>
-                      {scheduledPosts.map((post) => {
-                        const platformData = platforms.find(p => p.value === post.platform);
-                        return (
-                          <Table.Tr key={post.id}>
-                            <Table.Td>
-                              <Group gap="xs">
-                                {platformData && (
-                                  <ThemeIcon size="sm" variant="light" color={platformData.color}>
-                                    <platformData.icon size={14} />
-                                  </ThemeIcon>
-                                )}
-                                <Text size="sm">{platformData?.label}</Text>
-                              </Group>
-                            </Table.Td>
-                            <Table.Td>
-                              <Text size="sm" lineClamp={1}>
-                                {post.content}
-                              </Text>
-                            </Table.Td>
-                            <Table.Td>
-                              <Text size="sm">
-                                {post.scheduledTime.toLocaleString()}
-                              </Text>
-                            </Table.Td>
-                            <Table.Td>
-                              <Badge color="yellow" variant="light" size="sm">
-                                {post.status}
-                              </Badge>
-                            </Table.Td>
-                            <Table.Td>
-                              <Group gap="xs">
-                                <ActionIcon variant="subtle" size="sm">
-                                  <IconEye size={14} />
-                                </ActionIcon>
-                                <ActionIcon variant="subtle" size="sm">
-                                  <IconEdit size={14} />
-                                </ActionIcon>
-                                <ActionIcon variant="subtle" size="sm" color="red">
-                                  <IconTrash size={14} />
-                                </ActionIcon>
-                              </Group>
-                            </Table.Td>
-                          </Table.Tr>
-                        );
-                      })}
-                    </Table.Tbody>
-                  </Table>
-                </div>
-
-                <Group justify="center">
-                  <Button size="lg" leftSection={<IconCalendar size={20} />}>
-                    Open Schedule Manager
-                  </Button>
-                  <Button variant="light" size="lg">
-                    View Analytics
-                  </Button>
-                </Group>
-              </Stack>
-            </Card>
-          </Tabs.Panel>
-
-          <Tabs.Panel value="ai-assistant" pt="xl">
-            <Card shadow="sm" padding="xl" radius="md" withBorder>
-              <Stack gap="xl">
-                <Group justify="space-between">
-                  <div>
-                    <Title order={3} mb="sm">
-                      AI Content Assistant
-                    </Title>
-                    <Text c="dimmed">
-                      Let AI help you create engaging content, optimize posting times, and improve your social media strategy.
-                    </Text>
-                  </div>
-                  <div>
-      <FileInput
-        label="Upload an image"
-        placeholder="Pick file"
-        accept="image/*"
-        value={file}
-        onChange={setFile}
-      />
-
-      <Group mt="md">
-        <Button onClick={handleUpload} disabled={!file || loading}>
-          {loading ? <Loader size="sm" /> : "Generate Caption"}
-        </Button>
-      </Group>
-
-      {caption && (
-        <Text mt="md" size="lg" fw={500}>
-          Caption: {caption}
-        </Text>
-      )}
-    </div>
-                  <ThemeIcon size="xl" variant="light" color="violet">
-                    <IconRobot size={30} />
-                  </ThemeIcon>
-                </Group>
-
-                <SimpleGrid cols={{ base: 1, md: 2 }} spacing="xl">
-                  <Stack gap="md">
-                    <Paper p="lg" withBorder>
-                      <Group mb="md">
-                        <ThemeIcon variant="light" color="blue">
-                          <IconBulb size={20} />
-                        </ThemeIcon>
-                        <Title order={5}>Content Ideas</Title>
-                      </Group>
-                      <Text size="sm" c="dimmed" mb="md">
-                        Get AI-generated content ideas based on your industry and audience.
-                      </Text>
-                      <Button variant="light" fullWidth>
-                        Generate Ideas
-                      </Button>
-                    </Paper>
-
-                    <Paper p="lg" withBorder>
-                      <Group mb="md">
-                        <ThemeIcon variant="light" color="green">
-                          <IconSparkles size={20} />
-                        </ThemeIcon>
-                        <Title order={5}>Caption Enhancement</Title>
-                      </Group>
-                      <Text size="sm" c="dimmed" mb="md">
-                        Improve your existing captions with AI suggestions for better engagement.
-                      </Text>
-                      <Button variant="light" fullWidth>
-                        Enhance Caption
-                      </Button>
-                    </Paper>
-
-                    <Paper p="lg" withBorder>
-                      <Group mb="md">
-                        <ThemeIcon variant="light" color="orange">
-                          <IconHash size={20} />
-                        </ThemeIcon>
-                        <Title order={5}>Hashtag Research</Title>
-                      </Group>
-                      <Text size="sm" c="dimmed" mb="md">
-                        Find trending and relevant hashtags for maximum reach.
-                      </Text>
-                      <Button variant="light" fullWidth>
-                        Research Hashtags
-                      </Button>
-                    </Paper>
-                  </Stack>
-
-                  <Stack gap="md">
-                    <Paper p="lg" withBorder>
-                      <Title order={5} mb="md">Recent AI Suggestions</Title>
-                      <Stack gap="sm">
-                        {aiGeneratedCaptions.slice(0, 3).map((suggestion, index) => (
-                          <Paper key={index} p="sm" withBorder>
-                            <Text size="sm" lineClamp={2}>
-                              {suggestion}
-                            </Text>
-                            <Group justify="flex-end" mt="xs">
-                              <ActionIcon size="sm" variant="light">
-                                <IconCopy size={12} />
-                              </ActionIcon>
-                            </Group>
-                          </Paper>
-                        ))}
-                      </Stack>
-                    </Paper>
-
-                    <Paper p="lg" withBorder>
-                      <Title order={5} mb="md">Performance Insights</Title>
-                      <Text size="sm" c="dimmed" mb="md">
-                        AI analysis of your content performance and recommendations.
-                      </Text>
-                      <List spacing="xs" size="sm">
-                        <List.Item>Best performing content types</List.Item>
-                        <List.Item>Optimal posting frequency</List.Item>
-                        <List.Item>Audience engagement patterns</List.Item>
-                      </List>
-                      <Button variant="light" fullWidth mt="md">
-                        View Full Report
-                      </Button>
-                    </Paper>
-                  </Stack>
-                </SimpleGrid>
-              </Stack>
-            </Card>
-          </Tabs.Panel>
-        </Tabs>
-
-        {/* CSV Upload Modal */}
-        <Modal opened={csvModalOpened} onClose={closeCsvModal} title="Bulk Upload Posts" size="lg">
-          <Stack gap="md">
-            <Alert color="blue" variant="light">
-              <Text size="sm">
-                Upload a CSV file to schedule multiple posts at once. Download our template to get started.
+                    Schedule your post for optimal engagement times
               </Text>
-            </Alert>
+                  </div>
 
-            <Group justify="space-between">
-              <Text fw={500}>CSV Template</Text>
-              <Button
-                variant="light"
-                size="sm"
-                leftSection={<IconDownload size={14} />}
-                onClick={downloadCsvTemplate}
-              >
-                Download Template
-              </Button>
-            </Group>
+                <Switch
+                  label="Schedule for later"
+                  description="Post will be published automatically at the specified time"
+                  checked={isScheduled}
+                  onChange={(e) => setIsScheduled(e.currentTarget.checked)}
+                  size="md"
+                />
 
-            <FileInput
-              label="Upload CSV File"
-              placeholder="Select your CSV file"
-              accept=".csv"
-              leftSection={<IconFileSpreadsheet size={16} />}
-              value={csvFile}
-              onChange={handleCsvUpload}
-            />
+                {isScheduled && (
+                  <Stack gap="md">
+                    <DateTimePicker
+                      label="Schedule Date & Time"
+                      placeholder="Select date and time"
+                      value={scheduledTime}
+                      onChange={setScheduledTime}
+                      minDate={new Date()}
+                      clearable
+                    />
 
-            {csvPosts.length > 0 && (
-              <div>
-                <Text fw={500} mb="sm">
-                  Preview ({csvPosts.length} posts)
-                </Text>
-                <Table>
-                  <Table.Thead>
-                    <Table.Tr>
-                      <Table.Th>Platform</Table.Th>
-                      <Table.Th>Content</Table.Th>
-                      <Table.Th>Scheduled Time</Table.Th>
-                      <Table.Th>Status</Table.Th>
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {csvPosts.slice(0, 5).map((post) => (
-                      <Table.Tr key={post.id}>
-                        <Table.Td>
-                          <Badge variant="light">
-                            {post.platform}
-                          </Badge>
-                        </Table.Td>
-                        <Table.Td>
-                          <Text size="sm" lineClamp={1}>
-                            {post.content}
-                          </Text>
-                        </Table.Td>
-                        <Table.Td>
+                    {scheduledTime && (
+            <Alert color="blue" variant="light">
                           <Text size="sm">
-                            {post.scheduledTime.toLocaleString()}
+                          Your post will be published on{' '}
+                          <strong>{scheduledTime.toLocaleString()}</strong>
                           </Text>
-                        </Table.Td>
-                        <Table.Td>
-                          <Badge color="yellow" variant="light" size="sm">
-                            {post.status}
-                          </Badge>
-                        </Table.Td>
-                      </Table.Tr>
-                    ))}
-                  </Table.Tbody>
-                </Table>
-                {csvPosts.length > 5 && (
-                  <Text size="sm" c="dimmed" ta="center" mt="sm">
-                    ... and {csvPosts.length - 5} more posts
-                  </Text>
-                )}
-              </div>
+            </Alert>
+                    )}
+                  </Stack>
             )}
 
             <Group justify="flex-end">
-              <Button variant="light" onClick={closeCsvModal}>
-                Cancel
+                  <Button variant="light" onClick={() => setActiveTab('compose')}>
+                    Back to Compose
               </Button>
-              <Button disabled={csvPosts.length === 0}>
-                Schedule All Posts
-              </Button>
-            </Group>
-          </Stack>
-        </Modal>
-
-        {/* Design Modal */}
-        <Modal opened={designModalOpened} onClose={closeDesignModal} title="Visual Editor" size="xl">
-          <Stack gap="md">
-            <Text c="dimmed">
-              Create stunning visuals with our drag-and-drop editor
-            </Text>
-            
-            <SimpleGrid cols={{ base: 2, md: 3 }} spacing="md">
-              {designTemplates.map((template) => (
-                <Paper
-                  key={template.id}
-                  p="md"
-                  withBorder
-                  style={{ cursor: 'pointer' }}
-                  onClick={() => setSelectedTemplate(template.id)}
-                >
-                  <Image
-                    src={template.preview}
-                    alt={template.name}
-                    radius="sm"
-                    h={120}
-                    fit="cover"
-                  />
-                  <Text size="sm" fw={500} mt="sm">
-                    {template.name}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    {template.category}
-                  </Text>
-                </Paper>
-              ))}
-            </SimpleGrid>
-
-            <Group justify="center" mt="xl">
-              <Button size="lg">
-                Start Creating
+                  <Button
+                    onClick={() => handleSubmit('publish')}
+                    loading={loading}
+                    disabled={!title.trim() || selectedPlatforms.length === 0}
+                  >
+                    {isScheduled ? 'Schedule Post' : 'Publish Now'}
               </Button>
             </Group>
           </Stack>
-        </Modal>
-
-        {/* Schedule Manager Modal */}
-        <Modal opened={scheduleModalOpened} onClose={closeScheduleModal} title="Schedule Manager" size="xl">
-          <Stack gap="md">
-            <Group justify="space-between">
-              <Text c="dimmed">
-                Manage all your scheduled posts
-              </Text>
-              <Button size="sm" leftSection={<IconPlus size={14} />}>
-                Add New Post
-              </Button>
-            </Group>
-
-            <Table>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Platform</Table.Th>
-                  <Table.Th>Content</Table.Th>
-                  <Table.Th>Scheduled Time</Table.Th>
-                  <Table.Th>Status</Table.Th>
-                  <Table.Th>Actions</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {scheduledPosts.map((post) => {
-                  const platformData = platforms.find(p => p.value === post.platform);
-                  return (
-                    <Table.Tr key={post.id}>
-                      <Table.Td>
-                        <Group gap="xs">
-                          {platformData && (
-                            <ThemeIcon size="sm" variant="light" color={platformData.color}>
-                              <platformData.icon size={14} />
-                            </ThemeIcon>
-                          )}
-                          <Text size="sm">{platformData?.label}</Text>
-                        </Group>
-                      </Table.Td>
-                      <Table.Td>
-                        <Text size="sm" lineClamp={1}>
-                          {post.content}
-                        </Text>
-                      </Table.Td>
-                      <Table.Td>
-                        <Text size="sm">
-                          {post.scheduledTime.toLocaleString()}
-                        </Text>
-                      </Table.Td>
-                      <Table.Td>
-                        <Badge color="yellow" variant="light" size="sm">
-                          {post.status}
-                        </Badge>
-                      </Table.Td>
-                      <Table.Td>
-                        <Group gap="xs">
-                          <ActionIcon variant="subtle" size="sm">
-                            <IconEye size={14} />
-                          </ActionIcon>
-                          <ActionIcon variant="subtle" size="sm">
-                            <IconEdit size={14} />
-                          </ActionIcon>
-                          <ActionIcon variant="subtle" size="sm" color="red">
-                            <IconTrash size={14} />
-                          </ActionIcon>
-                        </Group>
-                      </Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
-          </Stack>
-        </Modal>
+            </Card>
+          </Tabs.Panel>
+        </Tabs>
       </Stack>
     </Container>
   );

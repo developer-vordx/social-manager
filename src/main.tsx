@@ -16,19 +16,22 @@ import '@mantine/dropzone/styles.css';
 import '@mantine/charts/styles.css';
 import './index.css';
 
+// Disabled React.StrictMode to prevent duplicate API calls in development
+// React.StrictMode intentionally double-renders components to detect side effects
+// This was causing all API calls to execute 2 times
+// Re-enable for production builds or when debugging side effects
+
 createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <MantineProvider theme={theme}>
-        <ModalsProvider>
-          <Notifications />
-            <AuthProvider>
-              <SocialProvider>
-                <App />
-              </SocialProvider>
-            </AuthProvider>
-        </ModalsProvider>
-      </MantineProvider>
-    </BrowserRouter>
-  </React.StrictMode>
+  <BrowserRouter>
+    <MantineProvider theme={theme}>
+      <ModalsProvider>
+        <Notifications />
+          <AuthProvider>
+            <SocialProvider>
+              <App />
+            </SocialProvider>
+          </AuthProvider>
+      </ModalsProvider>
+    </MantineProvider>
+  </BrowserRouter>
 );

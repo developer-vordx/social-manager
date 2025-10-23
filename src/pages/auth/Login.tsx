@@ -12,16 +12,26 @@ import {
   Checkbox,
   Divider,
   Group,
+  SimpleGrid,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { IconAlertCircle, IconBrandGoogle, IconMail, IconLock } from '@tabler/icons-react';
+import { 
+  IconAlertCircle, 
+  IconBrandGoogle, 
+  IconBrandFacebook,
+  IconBrandTwitter,
+  IconBrandTiktok,
+  IconBrandLinkedin,
+  IconMail, 
+  IconLock 
+} from '@tabler/icons-react';
 
 export function Login() {
-  const { login, loading } = useAuth();
-  const { googleLogin } = useAuth();
+  const { login, googleLogin, facebookLogin, xLogin, linkedinLogin, tiktokLogin } = useAuth();
   const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   
   const form = useForm({
@@ -39,18 +49,42 @@ export function Login() {
   const handleSubmit = async (values: typeof form.values) => {
     try {
       setError(null);
+      setIsLoading(true);
       await login(values.email, values.password);
-      // Redirect to dashboard after successful login
-      navigate('/dashboard');
-    } catch (error) {
-      setError(error.response.data.errors);
+      // Login function already redirects to dashboard
+    } catch (error: any) {
+      setError(error.message || 'Login failed. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleSocialLogin = (provider: string) => {
-    googleLogin();
-    console.log(`Logging in with ${provider}`);
-    setError('Social login is not implemented yet. Please use email and password.');
+    try {
+      setError(null);
+      
+      switch(provider) {
+        case 'google':
+          googleLogin();
+          break;
+        case 'facebook':
+          facebookLogin();
+          break;
+        case 'x':
+          xLogin();
+          break;
+        case 'linkedin':
+          linkedinLogin();
+          break;
+        case 'tiktok':
+          tiktokLogin();
+          break;
+        default:
+          setError('Invalid provider');
+      }
+    } catch (error: any) {
+      setError(error.message || 'Social login failed');
+    }
   };
 
   return (
@@ -102,27 +136,63 @@ export function Login() {
             type="submit" 
             fullWidth 
             size="md"
-            loading={loading}
-            disabled={loading}
+            loading={isLoading}
+            disabled={isLoading}
           >
-            {loading ? <Loader size="sm" /> : 'Sign in'}
+            Sign in
           </Button>
         </Stack>
       </form>
 
       <Divider label="Or continue with" labelPosition="center" />
 
-      <Stack gap="sm">
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
         <Button
           variant="light"
           leftSection={<IconBrandGoogle size={16} />}
           fullWidth
-          size="md"
-          onClick={() => handleSocialLogin('Google')}
+          onClick={() => handleSocialLogin('google')}
         >
-          Continue with Google
+          Google
         </Button>
-      </Stack>
+        <Button
+          variant="light"
+          color="blue"
+          leftSection={<IconBrandFacebook size={16} />}
+          fullWidth
+          onClick={() => handleSocialLogin('facebook')}
+        >
+          Facebook
+        </Button>
+        <Button
+          variant="light"
+          color="cyan"
+          leftSection={<IconBrandTwitter size={16} />}
+          fullWidth
+          onClick={() => handleSocialLogin('x')}
+        >
+          X (Twitter)
+        </Button>
+        <Button
+          variant="light"
+          color="dark"
+          leftSection={<IconBrandTiktok size={16} />}
+          fullWidth
+          onClick={() => handleSocialLogin('tiktok')}
+        >
+          TikTok
+        </Button>
+        <Button
+          variant="light"
+          color="blue"
+          leftSection={<IconBrandLinkedin size={16} />}
+          fullWidth
+          onClick={() => handleSocialLogin('linkedin')}
+          style={{ gridColumn: 'span 2' }}
+        >
+          LinkedIn
+        </Button>
+      </SimpleGrid>
 
       <Text ta="center" size="sm">
         Don't have an account?{' '}

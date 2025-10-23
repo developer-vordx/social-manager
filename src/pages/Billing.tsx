@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Container,
   Title,
@@ -10,181 +10,132 @@ import {
   Badge,
   Progress,
   SimpleGrid,
-  Box,
   List,
   Alert,
-  Modal,
-  Table,
-  ActionIcon,
-  Menu,
-  Divider,
-  ThemeIcon,
-  Switch,
   Paper,
+  Loader,
+  Center,
+  ThemeIcon,
 } from '@mantine/core';
 import {
-  IconCreditCard,
-  IconDownload,
-  IconDots,
   IconCheck,
-  IconX,
+  IconShield,
   IconAlertCircle,
   IconCrown,
-  IconUsers,
   IconTrendingUp,
-  IconCalendar,
-  IconReceipt,
-  IconEdit,
-  IconTrash,
-  IconPlus,
-  IconShield,
+  IconUsers,
 } from '@tabler/icons-react';
-import { useDisclosure } from '@mantine/hooks';
 import { useNavigate } from 'react-router-dom';
-
-const currentPlan = {
-  name: 'Pro',
-  price: 29,
-  billingCycle: 'monthly',
-  nextBilling: new Date('2024-12-15'),
-  status: 'active',
-  features: [
-    '10 social accounts',
-    'Unlimited posts',
-    'Advanced analytics',
-    'AI content generation',
-    'Team collaboration (3 users)',
-  ],
-};
-
-const billingHistory = [
-  {
-    id: 1,
-    date: new Date('2024-11-15'),
-    amount: 29.00,
-    status: 'paid',
-    description: 'Pro Plan - November 2024',
-    invoice: 'INV-2024-001',
-  },
-  {
-    id: 2,
-    date: new Date('2024-10-15'),
-    amount: 29.00,
-    status: 'paid',
-    description: 'Pro Plan - October 2024',
-    invoice: 'INV-2024-002',
-  },
-  {
-    id: 3,
-    date: new Date('2024-09-15'),
-    amount: 29.00,
-    status: 'paid',
-    description: 'Pro Plan - September 2024',
-    invoice: 'INV-2024-003',
-  },
-];
-
-const paymentMethods = [
-  {
-    id: 1,
-    type: 'card',
-    last4: '4242',
-    brand: 'Visa',
-    expiryMonth: 12,
-    expiryYear: 2027,
-    isDefault: true,
-  },
-  {
-    id: 2,
-    type: 'card',
-    last4: '5555',
-    brand: 'Mastercard',
-    expiryMonth: 8,
-    expiryYear: 2026,
-    isDefault: false,
-  },
-];
-
-const plans = [
-  {
-    name: 'Free',
-    price: 0,
-    description: 'Perfect for getting started',
-    features: [
-      '3 social accounts',
-      '10 posts per month',
-      'Basic analytics',
-      'Content calendar',
-    ],
-    limitations: [
-      'No AI content generation',
-      'No team collaboration',
-      'Limited analytics',
-    ],
-    color: 'gray',
-  },
-  {
-    name: 'Pro',
-    price: 29,
-    description: 'For growing creators and small businesses',
-    features: [
-      '10 social accounts',
-      'Unlimited posts',
-      'Advanced analytics',
-      'AI content generation',
-      'Team collaboration (3 users)',
-      'Priority support',
-    ],
-    limitations: [],
-    color: 'blue',
-    popular: true,
-  },
-  {
-    name: 'Team',
-    price: 99,
-    description: 'For agencies and larger teams',
-    features: [
-      'Unlimited social accounts',
-      'Unlimited posts',
-      'Advanced analytics & reports',
-      'AI content generation',
-      'Unlimited team collaboration',
-      'Approval workflows',
-      'White-label reports',
-      '24/7 priority support',
-    ],
-    limitations: [],
-    color: 'violet',
-  },
-];
+import { notifications } from '@mantine/notifications';
+import { subscriptionService } from '../services';
+import { SubscriptionInfo, Plan } from '../services/subscriptionService';
 
 export function Billing() {
-  const [isYearly, setIsYearly] = useState(false);
-  const [opened, { open, close }] = useDisclosure(false);
-  const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  const handlePlanChange = (planName: string) => {
-    setSelectedPlan(planName);
-    open();
-  };
+  // States
+  const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
+  const [availablePlans, setAvailablePlans] = useState<Plan[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleDownloadInvoice = (invoiceId: string) => {
-    console.log(`Downloading invoice: ${invoiceId}`);
-  };
+  useEffect(() => {
+    let isMounted = true;
+    
+    const load = async () => {
+      if (isMounted) {
+        await Promise.all([
+          loadSubscriptionInfo(),
+          loadAvailablePlans()
+        ]);
+      }
+    };
+    
+    load();
+    
+    return () => {
+      isMounted = false;
+    };
+  }, []); // Empty dependency array - only load once
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'paid':
-        return 'green';
-      case 'pending':
-        return 'yellow';
-      case 'failed':
-        return 'red';
-      default:
-        return 'gray';
+  const loadAvailablePlans = async () => {
+    try {
+      const plans = await subscriptionService.getAvailablePlans();
+      setAvailablePlans(plans);
+    } catch (error: any) {
+      console.error('Failed to load plans:', error);
     }
   };
+
+  const loadSubscriptionInfo = async () => {
+    try {
+      setLoading(true);
+      const data = await subscriptionService.getSubscriptionInfo();
+      setSubscription(data);
+    } catch (error: any) {
+      notifications.show({
+        title: 'Error',
+        message: error.message || 'Failed to load subscription information',
+        color: 'red',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCancelSubscription = async () => {
+    if (!confirm('Are you sure you want to cancel your subscription? Your access will continue until the end of the current billing period.')) {
+      return;
+    }
+
+    try {
+      await subscriptionService.cancelSubscription();
+      notifications.show({
+        title: 'Subscription Cancelled',
+        message: 'Your subscription has been cancelled. You will retain access until the end of your billing period.',
+        color: 'blue',
+      });
+      loadSubscriptionInfo();
+    } catch (error: any) {
+      notifications.show({
+        title: 'Error',
+        message: error.message || 'Failed to cancel subscription',
+        color: 'red',
+      });
+    }
+  };
+
+  if (loading) {
+    return (
+      <Center h={400}>
+        <Loader size="lg" />
+      </Center>
+    );
+  }
+
+  if (!subscription) {
+    return (
+      <Container size="xl">
+        <Stack gap="xl">
+          <Alert icon={<IconAlertCircle size={16} />} color="yellow" variant="light">
+            <Text fw={500} mb="xs">
+              No Active Subscription
+            </Text>
+            <Text size="sm">
+              You don't have an active subscription. Please choose a plan to continue using EngagePro.
+            </Text>
+          </Alert>
+          <Group justify="center">
+            <Button size="lg" onClick={() => navigate('/pricing')}>
+              View Pricing Plans
+            </Button>
+          </Group>
+        </Stack>
+      </Container>
+    );
+  }
+
+  const postsProgress = (subscription.posts_this_month / subscription.max_posts_per_month) * 100;
+  const daysRemaining = subscription.days_until_expiry;
 
   return (
     <Container size="xl">
@@ -193,7 +144,7 @@ export function Billing() {
           <div>
             <Title order={1}>Billing & Subscription</Title>
             <Text c="dimmed" mt={4}>
-              Manage your subscription, billing information, and payment methods
+              Manage your subscription and view usage statistics
             </Text>
           </div>
         </Group>
@@ -204,20 +155,24 @@ export function Billing() {
             <div>
               <Group gap="sm" mb="xs">
                 <Title order={3}>Current Plan</Title>
-                <Badge size="lg" color="blue" variant="light">
-                  {currentPlan.name}
+                <Badge size="lg" color="blue" variant="light" leftSection={<IconCrown size={14} />}>
+                  {subscription.plan_name}
                 </Badge>
+                {subscription.is_active && (
+                  <Badge size="sm" color="green" variant="light">
+                    Active
+                  </Badge>
+                )}
               </Group>
               <Text c="dimmed">
-                Your subscription is active and will renew on{' '}
-                {currentPlan.nextBilling.toLocaleDateString()}
+                {subscription.plan_description}
               </Text>
             </div>
             <Group>
               <Text size="xl" fw={700}>
-                ${currentPlan.price}
+                ${subscription.price}
               </Text>
-              <Text c="dimmed">/{currentPlan.billingCycle}</Text>
+              <Text c="dimmed">/{subscription.type === 'month' ? 'month' : 'year'}</Text>
             </Group>
           </Group>
 
@@ -227,325 +182,158 @@ export function Billing() {
                 Plan Features
               </Text>
               <List spacing="xs" size="sm">
-                {currentPlan.features.map((feature, index) => (
-                  <List.Item key={index} icon={<IconCheck size={14} color="green" />}>
-                    {feature}
+                <List.Item icon={<IconCheck size={14} color="green" />}>
+                  {subscription.max_posts_per_month} posts per month
+                </List.Item>
+                <List.Item icon={<IconCheck size={14} color="green" />}>
+                  {subscription.max_accounts_per_platform} account(s) per platform
+                </List.Item>
+                <List.Item icon={<IconCheck size={14} color="green" />}>
+                  {subscription.max_file_size_mb}MB max file size
+                </List.Item>
+                <List.Item icon={<IconCheck size={14} color="green" />}>
+                  {subscription.analytics_retention_days} days analytics retention
+                </List.Item>
+                {subscription.priority_support && (
+                  <List.Item icon={<IconCheck size={14} color="green" />}>
+                    Priority support
                   </List.Item>
-                ))}
+                )}
+                {subscription.custom_branding && (
+                  <List.Item icon={<IconCheck size={14} color="green" />}>
+                    Custom branding
+                  </List.Item>
+                )}
+                {subscription.api_access && (
+                  <List.Item icon={<IconCheck size={14} color="green" />}>
+                    API access
+                  </List.Item>
+                )}
               </List>
             </div>
+            
             <div>
               <Text fw={500} mb="sm">
                 Usage This Month
               </Text>
-              <Stack gap="sm">
-                <div>
-                  <Group justify="space-between" mb="xs">
-                    <Text size="sm">Social Accounts</Text>
-                    <Text size="sm" fw={500}>
-                      6/10
-                    </Text>
-                  </Group>
-                  <Progress value={60} size="sm" />
-                </div>
+              <Stack gap="md">
                 <div>
                   <Group justify="space-between" mb="xs">
                     <Text size="sm">Posts Published</Text>
                     <Text size="sm" fw={500}>
-                      28/∞
+                      {subscription.posts_this_month}/{subscription.max_posts_per_month}
                     </Text>
                   </Group>
-                  <Progress value={100} size="sm" color="green" />
+                  <Progress 
+                    value={postsProgress} 
+                    size="md"
+                    color={postsProgress > 90 ? 'red' : postsProgress > 70 ? 'yellow' : 'blue'}
+                  />
+                  <Text size="xs" c="dimmed" mt={4}>
+                    {subscription.posts_remaining} posts remaining this month
+                  </Text>
                 </div>
+
+                {subscription.ends_at && (
                 <div>
                   <Group justify="space-between" mb="xs">
-                    <Text size="sm">Team Members</Text>
+                      <Text size="sm">Billing Period</Text>
                     <Text size="sm" fw={500}>
-                      2/3
+                        {daysRemaining} days left
+                      </Text>
+                    </Group>
+                    <Text size="xs" c="dimmed">
+                      Renews on: {new Date(subscription.ends_at).toLocaleDateString()}
                     </Text>
-                  </Group>
-                  <Progress value={67} size="sm" />
                 </div>
+                )}
               </Stack>
             </div>
           </SimpleGrid>
+
+          {postsProgress > 80 && (
+            <Alert icon={<IconAlertCircle size={16} />} color="orange" variant="light" mt="md">
+              <Text size="sm">
+                You've used {subscription.posts_this_month} of {subscription.max_posts_per_month} posts this month. 
+                Consider upgrading your plan for unlimited posting.
+              </Text>
+            </Alert>
+          )}
 
           <Group mt="lg">
             <Button variant="light" onClick={() => navigate('/pricing')}>
               View All Plans
             </Button>
-            <Button variant="outline" color="red">
+            <Button variant="outline" color="red" onClick={handleCancelSubscription}>
               Cancel Subscription
             </Button>
           </Group>
         </Card>
 
-        {/* Quick Plan Comparison */}
-        <div>
-          <Group justify="space-between" mb="md">
-            <Title order={3}>Available Plans</Title>
-            <Group gap="md">
-              <Text size="sm">Monthly</Text>
-              <Switch
-                checked={isYearly}
-                onChange={(event) => setIsYearly(event.currentTarget.checked)}
-              />
-              <Text size="sm">Yearly</Text>
-              <Badge color="green" variant="light" size="sm">
-                Save 17%
-              </Badge>
-            </Group>
-          </Group>
-
+        {/* Plan Benefits */}
           <SimpleGrid cols={{ base: 1, md: 3 }} spacing="md">
-            {plans.map((plan) => (
-              <Card
-                key={plan.name}
-                shadow="sm"
-                padding="lg"
-                radius="md"
-                withBorder
-                style={{
-                  border: plan.name === currentPlan.name ? '2px solid #228be6' : undefined,
-                }}
-              >
-                <Stack gap="md">
-                  <Group justify="space-between">
-                    <div>
-                      <Text fw={500} size="lg">
-                        {plan.name}
-                      </Text>
+          <Paper p="lg" withBorder>
+            <ThemeIcon size="xl" variant="light" color="blue" mb="md">
+              <IconTrendingUp size={24} />
+            </ThemeIcon>
+            <Title order={5} mb="sm">Grow Your Reach</Title>
                       <Text size="sm" c="dimmed">
-                        {plan.description}
+              Publish to {subscription.max_accounts_per_platform} account(s) per platform and reach a wider audience with your content.
                       </Text>
-                    </div>
-                    {plan.popular && (
-                      <Badge color="blue" variant="light">
-                        Popular
-                      </Badge>
-                    )}
-                  </Group>
+          </Paper>
 
-                  <Group align="end" gap="xs">
-                    <Text size="xl" fw={700}>
-                      ${isYearly ? Math.round(plan.price * 0.83) : plan.price}
+          <Paper p="lg" withBorder>
+            <ThemeIcon size="xl" variant="light" color="green" mb="md">
+              <IconUsers size={24} />
+            </ThemeIcon>
+            <Title order={5} mb="sm">Unlimited Connections</Title>
+            <Text size="sm" c="dimmed">
+              Connect multiple accounts across all supported social media platforms.
                     </Text>
-                    <Text c="dimmed" size="sm">
-                      /month
-                    </Text>
-                  </Group>
+          </Paper>
 
-                  <List spacing="xs" size="sm">
-                    {plan.features.slice(0, 4).map((feature, index) => (
-                      <List.Item key={index} icon={<IconCheck size={12} color="green" />}>
-                        {feature}
-                      </List.Item>
-                    ))}
-                    {plan.features.length > 4 && (
-                      <Text size="xs" c="dimmed">
-                        +{plan.features.length - 4} more features
-                      </Text>
-                    )}
-                  </List>
-
-                  <Button
-                    fullWidth
-                    variant={plan.name === currentPlan.name ? 'light' : 'filled'}
-                    color={plan.color}
-                    disabled={plan.name === currentPlan.name}
-                    onClick={() => handlePlanChange(plan.name)}
-                  >
-                    {plan.name === currentPlan.name ? 'Current Plan' : `Upgrade to ${plan.name}`}
-                  </Button>
-                </Stack>
-              </Card>
-            ))}
-          </SimpleGrid>
-        </div>
-
-        {/* Payment Methods */}
-        <Card shadow="sm" padding="lg" radius="md" withBorder>
-          <Group justify="space-between" mb="md">
-            <Title order={4}>Payment Methods</Title>
-            <Button leftSection={<IconPlus size={16} />} variant="light">
-              Add Payment Method
-            </Button>
-          </Group>
-
-          <Stack gap="md">
-            {paymentMethods.map((method) => (
-              <Paper key={method.id} p="md" withBorder>
-                <Group justify="space-between">
-                  <Group gap="sm">
-                    <ThemeIcon variant="light" color="blue">
-                      <IconCreditCard size={16} />
+          <Paper p="lg" withBorder>
+            <ThemeIcon size="xl" variant="light" color="violet" mb="md">
+              <IconCrown size={24} />
                     </ThemeIcon>
-                    <div>
-                      <Text fw={500}>
-                        {method.brand} •••• {method.last4}
-                      </Text>
+            <Title order={5} mb="sm">Premium Features</Title>
                       <Text size="sm" c="dimmed">
-                        Expires {method.expiryMonth}/{method.expiryYear}
+              Access advanced analytics, priority support, and custom branding options.
                       </Text>
-                    </div>
-                    {method.isDefault && (
-                      <Badge size="sm" variant="light">
-                        Default
-                      </Badge>
-                    )}
-                  </Group>
-                  <Menu shadow="md" width={160}>
-                    <Menu.Target>
-                      <ActionIcon variant="subtle">
-                        <IconDots size={16} />
-                      </ActionIcon>
-                    </Menu.Target>
-                    <Menu.Dropdown>
-                      <Menu.Item leftSection={<IconEdit size={14} />}>
-                        Edit
-                      </Menu.Item>
-                      {!method.isDefault && (
-                        <Menu.Item leftSection={<IconCheck size={14} />}>
-                          Set as Default
-                        </Menu.Item>
-                      )}
-                      <Menu.Item color="red" leftSection={<IconTrash size={14} />}>
-                        Remove
-                      </Menu.Item>
-                    </Menu.Dropdown>
-                  </Menu>
-                </Group>
               </Paper>
-            ))}
-          </Stack>
-        </Card>
+        </SimpleGrid>
 
-        {/* Billing History */}
-        <Card shadow="sm" padding="lg" radius="md" withBorder>
-          <Group justify="space-between" mb="md">
-            <Title order={4}>Billing History</Title>
-            <Button variant="light" leftSection={<IconDownload size={16} />}>
-              Download All
-            </Button>
-          </Group>
-
-          <Table>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Date</Table.Th>
-                <Table.Th>Description</Table.Th>
-                <Table.Th>Amount</Table.Th>
-                <Table.Th>Status</Table.Th>
-                <Table.Th>Actions</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {billingHistory.map((invoice) => (
-                <Table.Tr key={invoice.id}>
-                  <Table.Td>
-                    <Text size="sm">{invoice.date.toLocaleDateString()}</Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <div>
-                      <Text size="sm" fw={500}>
-                        {invoice.description}
-                      </Text>
-                      <Text size="xs" c="dimmed">
-                        {invoice.invoice}
-                      </Text>
-                    </div>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm" fw={500}>
-                      ${invoice.amount.toFixed(2)}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Badge color={getStatusColor(invoice.status)} variant="light" size="sm">
-                      {invoice.status}
-                    </Badge>
-                  </Table.Td>
-                  <Table.Td>
-                    <ActionIcon
-                      variant="subtle"
-                      onClick={() => handleDownloadInvoice(invoice.invoice)}
-                    >
-                      <IconDownload size={16} />
-                    </ActionIcon>
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Card>
-
-        {/* Security & Compliance */}
+        {/* Security Notice */}
         <Alert icon={<IconShield size={16} />} color="blue" variant="light">
           <Text fw={500} mb="xs">
             Secure Billing
           </Text>
           <Text size="sm">
-            All payments are processed securely through Stripe. We never store your payment information on our servers.
-            Your billing data is encrypted and complies with PCI DSS standards.
+            All subscription data is encrypted and secure. You can cancel your subscription at any time.
           </Text>
         </Alert>
 
-        {/* Plan Change Modal */}
-        <Modal
-          opened={opened}
-          onClose={close}
-          title={`Change to ${selectedPlan} Plan`}
-          size="md"
-        >
-          <Stack gap="md">
-            <Alert icon={<IconAlertCircle size={16} />} color="blue" variant="light">
-              <Text size="sm">
-                Your plan will be changed immediately. You'll be charged a prorated amount for the remainder of your billing cycle.
+        {/* Upgrade CTA */}
+        {subscription.plan_name === 'Free' && (
+          <Card shadow="sm" padding="xl" radius="md" withBorder style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
+            <Stack align="center" gap="md">
+              <ThemeIcon size={60} variant="light" color="white">
+                <IconCrown size={30} />
+              </ThemeIcon>
+              <div style={{ textAlign: 'center' }}>
+                <Title order={3} c="white" mb="xs">
+                  Unlock Premium Features
+                </Title>
+                <Text c="white" size="sm" mb="md">
+                  Upgrade to Pro or higher to unlock unlimited posting, advanced analytics, and more!
               </Text>
-            </Alert>
-
-            <div>
-              <Text fw={500} mb="sm">
-                Plan Comparison
-              </Text>
-              <Table>
-                <Table.Thead>
-                  <Table.Tr>
-                    <Table.Th>Feature</Table.Th>
-                    <Table.Th>Current ({currentPlan.name})</Table.Th>
-                    <Table.Th>New ({selectedPlan})</Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                  <Table.Tr>
-                    <Table.Td>Social Accounts</Table.Td>
-                    <Table.Td>10</Table.Td>
-                    <Table.Td>{selectedPlan === 'Free' ? '3' : selectedPlan === 'Team' ? 'Unlimited' : '10'}</Table.Td>
-                  </Table.Tr>
-                  <Table.Tr>
-                    <Table.Td>Monthly Posts</Table.Td>
-                    <Table.Td>Unlimited</Table.Td>
-                    <Table.Td>{selectedPlan === 'Free' ? '10' : 'Unlimited'}</Table.Td>
-                  </Table.Tr>
-                  <Table.Tr>
-                    <Table.Td>Team Members</Table.Td>
-                    <Table.Td>3</Table.Td>
-                    <Table.Td>{selectedPlan === 'Free' ? '1' : selectedPlan === 'Team' ? 'Unlimited' : '3'}</Table.Td>
-                  </Table.Tr>
-                </Table.Tbody>
-              </Table>
             </div>
-
-            <Group justify="flex-end">
-              <Button variant="light" onClick={close}>
-                Cancel
+              <Button size="lg" variant="white" onClick={() => navigate('/pricing')}>
+                View Premium Plans
               </Button>
-              <Button onClick={close}>
-                Confirm Change
-              </Button>
-            </Group>
           </Stack>
-        </Modal>
+          </Card>
+        )}
       </Stack>
     </Container>
   );

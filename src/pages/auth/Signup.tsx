@@ -15,11 +15,23 @@ import {
   Divider,
   Progress,
   Paper,
+  SimpleGrid,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { IconAlertCircle, IconBrandGoogle, IconCheck, IconMail, IconLock, IconUser } from '@tabler/icons-react';
+import { 
+  IconAlertCircle, 
+  IconBrandGoogle, 
+  IconBrandFacebook,
+  IconBrandTwitter,
+  IconBrandTiktok,
+  IconBrandLinkedin,
+  IconCheck, 
+  IconMail, 
+  IconLock, 
+  IconUser 
+} from '@tabler/icons-react';
 
 const getPasswordStrength = (password: string) => {
   let strength = 0;
@@ -37,8 +49,9 @@ const getPasswordColor = (strength: number) => {
 };
 
 export function Signup() {
-  const { signup, loading } = useAuth();
+  const { signup, googleLogin, facebookLogin, xLogin, linkedinLogin, tiktokLogin } = useAuth();
   const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   
   const form = useForm({
@@ -78,18 +91,42 @@ export function Signup() {
   const handleSubmit = async (values: typeof form.values) => {
     try {
       setError(null);
+      setIsLoading(true);
       await signup(values.name, values.email, values.phone, values.password, values.confirmPassword);
-      // Redirect to dashboard after successful signup
-      navigate('/dashboard');
-    } catch (error) {
-      setError(error.response.data.errors);
+      // Signup function already redirects to dashboard
+    } catch (error: any) {
+      setError(error.message || 'Signup failed. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const handleSocialSignup = (provider: string) => {
-    // Simulate social signup
-    console.log(`Signing up with ${provider}`);
-    setError('Social signup is not implemented yet. Please use email and password.');
+    try {
+      setError(null);
+      
+      switch(provider) {
+        case 'google':
+          googleLogin();
+          break;
+        case 'facebook':
+          facebookLogin();
+          break;
+        case 'x':
+          xLogin();
+          break;
+        case 'linkedin':
+          linkedinLogin();
+          break;
+        case 'tiktok':
+          tiktokLogin();
+          break;
+        default:
+          setError('Invalid provider');
+      }
+    } catch (error: any) {
+      setError(error.message || 'Social signup failed');
+    }
   };
 
   const passwordStrength = getPasswordStrength(form.values.password);
@@ -220,27 +257,63 @@ export function Signup() {
             type="submit" 
             fullWidth 
             size="md"
-            loading={loading}
-            disabled={loading}
+            loading={isLoading}
+            disabled={isLoading}
           >
-            {loading ? <Loader size="sm" /> : 'Create account'}
+            Create account
           </Button>
         </Stack>
       </form>
 
       <Divider label="Or continue with" labelPosition="center" />
 
-      <Stack gap="sm">
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
         <Button
           variant="light"
           leftSection={<IconBrandGoogle size={16} />}
           fullWidth
-          size="md"
-          onClick={() => handleSocialSignup('Google')}
+          onClick={() => handleSocialSignup('google')}
         >
-          Continue with Google
+          Google
         </Button>
-      </Stack>
+        <Button
+          variant="light"
+          color="blue"
+          leftSection={<IconBrandFacebook size={16} />}
+          fullWidth
+          onClick={() => handleSocialSignup('facebook')}
+        >
+          Facebook
+        </Button>
+        <Button
+          variant="light"
+          color="cyan"
+          leftSection={<IconBrandTwitter size={16} />}
+          fullWidth
+          onClick={() => handleSocialSignup('x')}
+        >
+          X (Twitter)
+        </Button>
+        <Button
+          variant="light"
+          color="dark"
+          leftSection={<IconBrandTiktok size={16} />}
+          fullWidth
+          onClick={() => handleSocialSignup('tiktok')}
+        >
+          TikTok
+        </Button>
+        <Button
+          variant="light"
+          color="blue"
+          leftSection={<IconBrandLinkedin size={16} />}
+          fullWidth
+          onClick={() => handleSocialSignup('linkedin')}
+          style={{ gridColumn: 'span 2' }}
+        >
+          LinkedIn
+        </Button>
+      </SimpleGrid>
 
       <Text ta="center" size="sm">
         Already have an account?{' '}
